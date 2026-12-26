@@ -76,11 +76,12 @@ export function filterAndSortTodos(
     if (normalizedSearch.length > 0) {
       const matchesTitle = todo.title.toLowerCase().includes(normalizedSearch);
       const matchesNotes = todo.notes.toLowerCase().includes(normalizedSearch);
+      const matchesAssignee = (todo.assignee ?? '').toLowerCase().includes(normalizedSearch);
       const matchesTag = todo.tags.some((tagId) => {
         const tag = tagMap.get(tagId);
         return tag ? tag.name.toLowerCase().includes(normalizedSearch) : false;
       });
-      if (!matchesTitle && !matchesNotes && !matchesTag) {
+      if (!matchesTitle && !matchesNotes && !matchesAssignee && !matchesTag) {
         return false;
       }
     }

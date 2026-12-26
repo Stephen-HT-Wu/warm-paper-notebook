@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   NotebookBackupV1,
+  NotionSyncState,
   TagColorKey,
   TagDefinition,
   TodoDraft,
@@ -9,7 +10,19 @@ import type {
   UndoSnapshot,
 } from '../types/todo';
 import { mergeBackupData } from '../utils/backup';
-import { loadInitialNotebookData, saveTags, saveTodos } from '../utils/storage';
+import {
+  createNotionTodo,
+  deleteNotionTodo,
+  extractNotionCategory,
+  fetchNotionHealth,
+  fetchNotionTodos,
+  restoreNotionTodo,
+  savePasscode,
+  updateNotionTodo,
+  type NotionCategory,
+  type NotionTodoDTO,
+} from '../utils/notionApi';
+import { DEFAULT_TAGS, loadInitialNotebookData, saveTags, saveTodos } from '../utils/storage';
 import { moveTodoToStatus, reorderTodos } from '../utils/todoFilters';
 
 export interface ImportBackupSummary {
@@ -37,6 +50,86 @@ function truncateLabelTitle(title: string, maxLength = 22): string {
   return `${title.slice(0, maxLength)}…`;
 }
 
+function normalizeNotionPageId(pageId?: string): string {
+  return (pageId ?? '').replace(/-/g, '').toLowerCase();
+}
+
+function isCategoryTag(tagId: string, tags: TagDefinition[]): boolean {
+  if (tagId === 'tag-work' || tagId === 'tag-life') {
+    return true;
+  }
+  const found = tags.find((tag) => tag.id === tagId);
+  const name = found?.name.trim();
+  return name === '工作' || name === '生活';
+}
+
+function reconcileRemoteNotionTodos(
+  remoteTodos: NotionTodoDTO[],
+  currentTodos: TodoItem[],
+  currentTags: TagDefinition[],
+): { todos: TodoItem[]; tags: TagDefinition[] } {
+  const nextTags = currentTags.map((tag) => ({ ...tag }));
+
+  const ensureCategoryTagId = (category: NotionCategory): string => {
+    const byName = nextTags.find((tag) => tag.name.trim() === category);
+    if (byName) return byName.id;
+    const defaultId = category === '工作' ? 'tag-work' : 'tag-life';
+    const byId = nextTags.find((tag) => tag.id === defaultId);
+    if (byId) return byId.id;
+    const defaultDef = DEFAULT_TAGS.find((tag) => tag.id === defaultId);
+    if (defaultDef) {
+      nextTags.push({ ...defaultDef });
+      return defaultDef.id;
+    }
+    return defaultId;
+  };
+
+  const localByNormalizedPageId = new Map<string, TodoItem>();
+  for (const todo of currentTodos) {
+    if (todo.notionPageId) {
+      localByNormalizedPageId.set(normalizeNotionPageId(todo.notionPageId), todo);
+    } else if (todo.id.startsWith('notion-')) {
+      localByNormalizedPageId.set(todo.id.slice('notion-'.length).toLowerCase(), todo);
+    }
+  }
+
+  const syncedTodos: TodoItem[] = remoteTodos.map((remote, index) => {
+    const normKey = normalizeNotionPageId(remote.notionPageId);
+    const existing = localByNormalizedPageId.get(normKey);
+    const nonCategoryTags = existing
+      ? existing.tags.filter((tagId) => !isCategoryTag(tagId, nextTags))
+      : [];
+    const categoryTagIds = remote.category ? [ensureCategoryTagId(remote.category)] : [];
+
+    return {
+      id: existing?.id ?? remote.id,
+      notionPageId: remote.notionPageId,
+      title: remote.title,
+      notes: existing?.notes ?? '',
+      assignee: remote.assignee,
+      status: remote.status,
+      completed: remote.status === 'done',
+      priority: remote.priority,
+      dueDate: existing?.dueDate ?? null,
+      tags: Array.from(new Set([...categoryTagIds, ...nonCategoryTags])),
+      order: existing?.order ?? index,
+      createdAt: remote.createdAt,
+      updatedAt: remote.updatedAt,
+    };
+  });
+
+  // Preserve purely local items (no notionPageId and not notion-* id)
+  const localOnlyTodos = currentTodos.filter(
+    (todo) => !todo.notionPageId && !todo.id.startsWith('notion-'),
+  );
+
+  const combined = [...syncedTodos, ...localOnlyTodos]
+    .sort((a, b) => a.order - b.order)
+    .map((todo, index) => ({ ...todo, order: index }));
+
+  return { todos: combined, tags: nextTags };
+}
+
 export function useTodos() {
   const initialDataRef = useRef<{ todos: TodoItem[]; tags: TagDefinition[] } | null>(null);
   if (initialDataRef.current === null) {
@@ -46,11 +139,20 @@ export function useTodos() {
   const [todos, setTodos] = useState<TodoItem[]>(() => initialDataRef.current!.todos);
   const [tags, setTags] = useState<TagDefinition[]>(() => initialDataRef.current!.tags);
   const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
+  const [notionSync, setNotionSync] = useState<NotionSyncState>({
+    status: 'local',
+    lastSyncedAt: null,
+    error: null,
+    passcodeRequired: false,
+  });
 
   const todosRef = useRef<TodoItem[]>(todos);
   const tagsRef = useRef<TagDefinition[]>(tags);
   const undoSnapshotRef = useRef<UndoSnapshot | null>(undoSnapshot);
+  const deletedNotionPageIdsRef = useRef<string[]>([]);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notionConnectedRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
 
   todosRef.current = todos;
   tagsRef.current = tags;
@@ -72,13 +174,183 @@ export function useTodos() {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       clearUndoTimer();
     };
   }, [clearUndoTimer]);
 
+  const handleApiFailure = useCallback((status: number, code: string, message: string) => {
+    if (status === 401 || code === 'passcode_required') {
+      notionConnectedRef.current = false;
+      setNotionSync((prev) => ({
+        ...prev,
+        status: 'locked',
+        passcodeRequired: true,
+        error: message,
+      }));
+      return;
+    }
+    if (status === 503 || code === 'notion_not_configured') {
+      notionConnectedRef.current = false;
+      setNotionSync((prev) => ({
+        ...prev,
+        status: 'unconfigured',
+        error: message,
+      }));
+      return;
+    }
+    setNotionSync((prev) => ({
+      ...prev,
+      status: 'error',
+      error: message,
+    }));
+  }, []);
+
+  const syncWithNotion = useCallback(
+    async (passcodeOverride?: string): Promise<{ ok: boolean; error?: string }> => {
+      const health = await fetchNotionHealth(passcodeOverride);
+      if (!isMountedRef.current) {
+        return { ok: false };
+      }
+
+      if (health.mode === 'local') {
+        notionConnectedRef.current = false;
+        setNotionSync((prev) =>
+          prev.status === 'local' && !prev.error && !prev.passcodeRequired && !prev.lastSyncedAt
+            ? prev
+            : {
+                status: 'local',
+                lastSyncedAt: null,
+                error: null,
+                passcodeRequired: false,
+              },
+        );
+        return { ok: false };
+      }
+
+      if (!health.configured) {
+        notionConnectedRef.current = false;
+        setNotionSync({
+          status: 'unconfigured',
+          lastSyncedAt: null,
+          error: '尚未設定 NOTION_TOKEN（請於 .dev.vars 或 Cloudflare Worker Secrets 設定）',
+          passcodeRequired: health.passcodeRequired,
+        });
+        return { ok: false, error: '尚未設定 NOTION_TOKEN' };
+      }
+
+      if (health.passcodeRequired && !health.authenticated) {
+        notionConnectedRef.current = false;
+        setNotionSync({
+          status: 'locked',
+          lastSyncedAt: null,
+          error: passcodeOverride ? '密碼不正確，請重新輸入' : null,
+          passcodeRequired: true,
+        });
+        return { ok: false, error: '密碼不正確，請重新輸入' };
+      }
+
+      if (passcodeOverride !== undefined) {
+        savePasscode(passcodeOverride);
+      }
+
+      setNotionSync((prev) => ({
+        ...prev,
+        status: 'syncing',
+        error: null,
+        passcodeRequired: health.passcodeRequired,
+      }));
+
+      const res = await fetchNotionTodos(passcodeOverride);
+      if (!res.ok) {
+        handleApiFailure(res.status, res.code, res.message);
+        return { ok: false, error: res.message };
+      }
+
+      const reconciled = reconcileRemoteNotionTodos(
+        res.data.todos,
+        todosRef.current,
+        tagsRef.current,
+      );
+      todosRef.current = reconciled.todos;
+      tagsRef.current = reconciled.tags;
+      setTodos(reconciled.todos);
+      setTags(reconciled.tags);
+
+      notionConnectedRef.current = true;
+      setNotionSync({
+        status: 'synced',
+        lastSyncedAt: res.data.syncedAt,
+        error: null,
+        passcodeRequired: health.passcodeRequired,
+      });
+
+      return { ok: true };
+    },
+    [handleApiFailure],
+  );
+
+  useEffect(() => {
+    void syncWithNotion();
+  }, [syncWithNotion]);
+
+  const unlockNotion = useCallback(
+    async (passcode: string): Promise<{ ok: boolean; error?: string }> => {
+      return syncWithNotion(passcode.trim());
+    },
+    [syncWithNotion],
+  );
+
+  const lockNotion = useCallback(() => {
+    savePasscode('');
+    notionConnectedRef.current = false;
+    setNotionSync((prev) => ({
+      ...prev,
+      status: prev.passcodeRequired ? 'locked' : prev.status,
+      error: null,
+    }));
+  }, []);
+
+  const syncTodoUpdateToNotion = useCallback(
+    (
+      todo: TodoItem,
+      patch: {
+        title?: string;
+        priority?: TodoItem['priority'];
+        category?: NotionCategory | null;
+        status?: TodoStatus;
+        assignee?: string;
+      },
+    ) => {
+      if (!notionConnectedRef.current || !todo.notionPageId) {
+        return;
+      }
+      const pageId = todo.notionPageId;
+      void updateNotionTodo(pageId, patch).then((res) => {
+        if (!res.ok) {
+          handleApiFailure(res.status, res.code, res.message);
+          return;
+        }
+        setNotionSync((prev) => ({
+          ...prev,
+          status: 'synced',
+          lastSyncedAt: new Date().toISOString(),
+          error: null,
+        }));
+      });
+    },
+    [handleApiFailure],
+  );
+
   const pushUndoSnapshot = useCallback(
-    (label: string, snapshotTodos: TodoItem[], snapshotTags: TagDefinition[]) => {
+    (
+      label: string,
+      snapshotTodos: TodoItem[],
+      snapshotTags: TagDefinition[],
+      deletedNotionPageIds: string[] = [],
+    ) => {
       clearUndoTimer();
       const snapshot: UndoSnapshot = {
         label,
@@ -86,9 +358,11 @@ export function useTodos() {
         tags: snapshotTags.map((tag) => ({ ...tag })),
       };
       undoSnapshotRef.current = snapshot;
+      deletedNotionPageIdsRef.current = deletedNotionPageIds;
       setUndoSnapshot(snapshot);
       undoTimerRef.current = setTimeout(() => {
         undoSnapshotRef.current = null;
+        deletedNotionPageIdsRef.current = [];
         setUndoSnapshot(null);
         undoTimerRef.current = null;
       }, UNDO_TIMEOUT_MS);
@@ -99,6 +373,7 @@ export function useTodos() {
   const dismissUndo = useCallback(() => {
     clearUndoTimer();
     undoSnapshotRef.current = null;
+    deletedNotionPageIdsRef.current = [];
     setUndoSnapshot(null);
   }, [clearUndoTimer]);
 
@@ -107,6 +382,7 @@ export function useTodos() {
     if (!snapshot) {
       return;
     }
+    const pageIdsToRestore = [...deletedNotionPageIdsRef.current];
     clearUndoTimer();
     const restoredTodos = snapshot.todos.map((todo) => ({
       ...todo,
@@ -116,119 +392,225 @@ export function useTodos() {
     todosRef.current = restoredTodos;
     tagsRef.current = restoredTags;
     undoSnapshotRef.current = null;
+    deletedNotionPageIdsRef.current = [];
     setTodos(restoredTodos);
     setTags(restoredTags);
     setUndoSnapshot(null);
-  }, [clearUndoTimer]);
 
-  const addTodo = useCallback((draft: TodoDraft): TodoItem | null => {
-    const trimmedTitle = draft.title.trim();
-    if (!trimmedTitle) {
-      return null;
+    if (notionConnectedRef.current && pageIdsToRestore.length > 0) {
+      void Promise.all(pageIdsToRestore.map((pageId) => restoreNotionTodo(pageId))).then(
+        (results) => {
+          const failed = results.find((res) => !res.ok);
+          if (failed && !failed.ok) {
+            handleApiFailure(failed.status, failed.code, failed.message);
+            return;
+          }
+          setNotionSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          }));
+        },
+      );
     }
+  }, [clearUndoTimer, handleApiFailure]);
 
-    const now = new Date().toISOString();
-    const validTagIds = new Set(tagsRef.current.map((tag) => tag.id));
-    const cleanedTags = Array.from(
-      new Set((draft.tags ?? []).filter((tagId) => validTagIds.has(tagId))),
-    );
-    const initialStatus: TodoStatus = draft.status ?? 'todo';
+  const addTodo = useCallback(
+    (draft: TodoDraft): TodoItem | null => {
+      const trimmedTitle = draft.title.trim();
+      if (!trimmedTitle) {
+        return null;
+      }
 
-    const newTodo: TodoItem = {
-      id: generateId('todo'),
-      title: trimmedTitle,
-      notes: (draft.notes ?? '').trim(),
-      status: initialStatus,
-      completed: initialStatus === 'done',
-      priority: draft.priority ?? 'medium',
-      dueDate: draft.dueDate ?? null,
-      tags: cleanedTags,
-      order: 0,
-      createdAt: now,
-      updatedAt: now,
-    };
+      const now = new Date().toISOString();
+      const validTagIds = new Set(tagsRef.current.map((tag) => tag.id));
+      const cleanedTags = Array.from(
+        new Set((draft.tags ?? []).filter((tagId) => validTagIds.has(tagId))),
+      );
+      const initialStatus: TodoStatus = draft.status ?? 'todo';
+      const cleanedAssignee = (draft.assignee ?? '').trim();
 
-    const nextTodos = [
-      newTodo,
-      ...todosRef.current.map((todo, index) => ({
-        ...todo,
-        order: index + 1,
-      })),
-    ];
+      const newTodo: TodoItem = {
+        id: generateId('todo'),
+        title: trimmedTitle,
+        notes: (draft.notes ?? '').trim(),
+        assignee: cleanedAssignee,
+        status: initialStatus,
+        completed: initialStatus === 'done',
+        priority: draft.priority ?? 'medium',
+        dueDate: draft.dueDate ?? null,
+        tags: cleanedTags,
+        order: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
 
-    todosRef.current = nextTodos;
-    setTodos(nextTodos);
-    return newTodo;
-  }, []);
+      const nextTodos = [
+        newTodo,
+        ...todosRef.current.map((todo, index) => ({
+          ...todo,
+          order: index + 1,
+        })),
+      ];
 
-  const updateTodo = useCallback((id: string, updates: TodoUpdates) => {
-    const now = new Date().toISOString();
-    const validTagIds = new Set(tagsRef.current.map((tag) => tag.id));
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
 
-    const nextTodos = todosRef.current.map((todo) => {
-      if (todo.id !== id) {
+      if (notionConnectedRef.current) {
+        const category = extractNotionCategory(cleanedTags, tagsRef.current);
+        void createNotionTodo({
+          title: trimmedTitle.slice(0, 50),
+          priority: newTodo.priority,
+          category,
+          status: initialStatus,
+          assignee: cleanedAssignee,
+        }).then((res) => {
+          if (!res.ok) {
+            handleApiFailure(res.status, res.code, res.message);
+            return;
+          }
+          const createdRemote = res.data.todo;
+          if (createdRemote) {
+            const attached = todosRef.current.map((item) =>
+              item.id === newTodo.id
+                ? {
+                    ...item,
+                    notionPageId: createdRemote.notionPageId,
+                    updatedAt: createdRemote.updatedAt,
+                  }
+                : item,
+            );
+            todosRef.current = attached;
+            setTodos(attached);
+          }
+          setNotionSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          }));
+        });
+      }
+
+      return newTodo;
+    },
+    [handleApiFailure],
+  );
+
+  const updateTodo = useCallback(
+    (id: string, updates: TodoUpdates) => {
+      const now = new Date().toISOString();
+      const validTagIds = new Set(tagsRef.current.map((tag) => tag.id));
+      let updatedTarget: TodoItem | null = null;
+
+      const nextTodos = todosRef.current.map((todo) => {
+        if (todo.id !== id) {
+          return todo;
+        }
+
+        const nextTitle =
+          updates.title !== undefined
+            ? updates.title.trim() || todo.title
+            : todo.title;
+
+        const nextTags =
+          updates.tags !== undefined
+            ? Array.from(new Set(updates.tags.filter((tagId) => validTagIds.has(tagId))))
+            : todo.tags;
+
+        let nextStatus = todo.status;
+        if (updates.status !== undefined) {
+          nextStatus = updates.status;
+        } else if (updates.completed !== undefined) {
+          nextStatus = updates.completed ? 'done' : 'todo';
+        }
+
+        const nextAssignee =
+          updates.assignee !== undefined
+            ? updates.assignee.trim()
+            : (todo.assignee ?? '');
+
+        const nextItem: TodoItem = {
+          ...todo,
+          ...updates,
+          title: nextTitle,
+          notes: updates.notes !== undefined ? updates.notes : todo.notes,
+          assignee: nextAssignee,
+          status: nextStatus,
+          completed: nextStatus === 'done',
+          tags: nextTags,
+          updatedAt: now,
+        };
+        updatedTarget = nextItem;
+        return nextItem;
+      });
+
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
+
+      if (updatedTarget) {
+        const target = updatedTarget as TodoItem;
+        syncTodoUpdateToNotion(target, {
+          title: target.title.slice(0, 50),
+          priority: target.priority,
+          category: extractNotionCategory(target.tags, tagsRef.current),
+          status: target.status,
+          assignee: target.assignee ?? '',
+        });
+      }
+    },
+    [syncTodoUpdateToNotion],
+  );
+
+  const setTodoStatus = useCallback(
+    (id: string, status: TodoStatus) => {
+      const now = new Date().toISOString();
+      let changedItem: TodoItem | null = null;
+      const nextTodos = todosRef.current.map((todo) => {
+        if (todo.id === id && todo.status !== status) {
+          const updated = { ...todo, status, completed: status === 'done', updatedAt: now };
+          changedItem = updated;
+          return updated;
+        }
         return todo;
+      });
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
+
+      if (changedItem) {
+        syncTodoUpdateToNotion(changedItem, { status });
       }
+    },
+    [syncTodoUpdateToNotion],
+  );
 
-      const nextTitle =
-        updates.title !== undefined
-          ? updates.title.trim() || todo.title
-          : todo.title;
+  const toggleTodo = useCallback(
+    (id: string) => {
+      const now = new Date().toISOString();
+      let changedItem: TodoItem | null = null;
+      const nextTodos = todosRef.current.map((todo) => {
+        if (todo.id !== id) return todo;
+        const nextStatus: TodoStatus = todo.status === 'done' ? 'todo' : 'done';
+        const updated = {
+          ...todo,
+          status: nextStatus,
+          completed: nextStatus === 'done',
+          updatedAt: now,
+        };
+        changedItem = updated;
+        return updated;
+      });
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
 
-      const nextTags =
-        updates.tags !== undefined
-          ? Array.from(new Set(updates.tags.filter((tagId) => validTagIds.has(tagId))))
-          : todo.tags;
-
-      let nextStatus = todo.status;
-      if (updates.status !== undefined) {
-        nextStatus = updates.status;
-      } else if (updates.completed !== undefined) {
-        nextStatus = updates.completed ? 'done' : 'todo';
+      if (changedItem) {
+        const target = changedItem as TodoItem;
+        syncTodoUpdateToNotion(target, { status: target.status });
       }
-
-      return {
-        ...todo,
-        ...updates,
-        title: nextTitle,
-        notes: updates.notes !== undefined ? updates.notes : todo.notes,
-        status: nextStatus,
-        completed: nextStatus === 'done',
-        tags: nextTags,
-        updatedAt: now,
-      };
-    });
-
-    todosRef.current = nextTodos;
-    setTodos(nextTodos);
-  }, []);
-
-  const setTodoStatus = useCallback((id: string, status: TodoStatus) => {
-    const now = new Date().toISOString();
-    const nextTodos = todosRef.current.map((todo) =>
-      todo.id === id && todo.status !== status
-        ? { ...todo, status, completed: status === 'done', updatedAt: now }
-        : todo,
-    );
-    todosRef.current = nextTodos;
-    setTodos(nextTodos);
-  }, []);
-
-  const toggleTodo = useCallback((id: string) => {
-    const now = new Date().toISOString();
-    const nextTodos = todosRef.current.map((todo) => {
-      if (todo.id !== id) return todo;
-      const nextStatus: TodoStatus = todo.status === 'done' ? 'todo' : 'done';
-      return {
-        ...todo,
-        status: nextStatus,
-        completed: nextStatus === 'done',
-        updatedAt: now,
-      };
-    });
-    todosRef.current = nextTodos;
-    setTodos(nextTodos);
-  }, []);
+    },
+    [syncTodoUpdateToNotion],
+  );
 
   const deleteTodo = useCallback(
     (id: string) => {
@@ -238,10 +620,12 @@ export function useTodos() {
         return;
       }
 
+      const deletedPageIds = target.notionPageId ? [target.notionPageId] : [];
       pushUndoSnapshot(
         `已刪除「${truncateLabelTitle(target.title)}」`,
         currentTodos,
         tagsRef.current,
+        deletedPageIds,
       );
 
       const nextTodos = currentTodos
@@ -250,8 +634,23 @@ export function useTodos() {
 
       todosRef.current = nextTodos;
       setTodos(nextTodos);
+
+      if (notionConnectedRef.current && target.notionPageId) {
+        void deleteNotionTodo(target.notionPageId).then((res) => {
+          if (!res.ok) {
+            handleApiFailure(res.status, res.code, res.message);
+            return;
+          }
+          setNotionSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          }));
+        });
+      }
     },
-    [pushUndoSnapshot],
+    [pushUndoSnapshot, handleApiFailure],
   );
 
   const reorderVisibleTodos = useCallback(
@@ -265,24 +664,38 @@ export function useTodos() {
 
   const moveTodoStatusAndOrder = useCallback(
     (activeId: string, targetStatus: TodoStatus, overId?: string) => {
+      const previous = todosRef.current.find((todo) => todo.id === activeId);
       const nextTodos = moveTodoToStatus(todosRef.current, activeId, targetStatus, overId);
       todosRef.current = nextTodos;
       setTodos(nextTodos);
+
+      if (previous && previous.status !== targetStatus) {
+        const moved = nextTodos.find((todo) => todo.id === activeId);
+        if (moved) {
+          syncTodoUpdateToNotion(moved, { status: targetStatus });
+        }
+      }
     },
-    [],
+    [syncTodoUpdateToNotion],
   );
 
   const clearCompleted = useCallback((): number => {
     const currentTodos = todosRef.current;
-    const completedCount = currentTodos.filter((todo) => todo.status === 'done').length;
+    const completedTodos = currentTodos.filter((todo) => todo.status === 'done');
+    const completedCount = completedTodos.length;
     if (completedCount === 0) {
       return 0;
     }
+
+    const deletedPageIds = completedTodos
+      .map((todo) => todo.notionPageId)
+      .filter((pageId): pageId is string => Boolean(pageId));
 
     pushUndoSnapshot(
       `已清除 ${completedCount} 筆已完成事項`,
       currentTodos,
       tagsRef.current,
+      deletedPageIds,
     );
 
     const nextTodos = currentTodos
@@ -291,25 +704,55 @@ export function useTodos() {
 
     todosRef.current = nextTodos;
     setTodos(nextTodos);
-    return completedCount;
-  }, [pushUndoSnapshot]);
 
-  const batchSetStatus = useCallback((ids: string[], status: TodoStatus) => {
-    if (ids.length === 0) {
-      return;
+    if (notionConnectedRef.current && deletedPageIds.length > 0) {
+      void Promise.all(deletedPageIds.map((pageId) => deleteNotionTodo(pageId))).then(
+        (results) => {
+          const failed = results.find((res) => !res.ok);
+          if (failed && !failed.ok) {
+            handleApiFailure(failed.status, failed.code, failed.message);
+            return;
+          }
+          setNotionSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          }));
+        },
+      );
     }
-    const idSet = new Set(ids);
-    const now = new Date().toISOString();
 
-    const nextTodos = todosRef.current.map((todo) =>
-      idSet.has(todo.id) && todo.status !== status
-        ? { ...todo, status, completed: status === 'done', updatedAt: now }
-        : todo,
-    );
+    return completedCount;
+  }, [pushUndoSnapshot, handleApiFailure]);
 
-    todosRef.current = nextTodos;
-    setTodos(nextTodos);
-  }, []);
+  const batchSetStatus = useCallback(
+    (ids: string[], status: TodoStatus) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const idSet = new Set(ids);
+      const now = new Date().toISOString();
+      const changedItems: TodoItem[] = [];
+
+      const nextTodos = todosRef.current.map((todo) => {
+        if (idSet.has(todo.id) && todo.status !== status) {
+          const updated = { ...todo, status, completed: status === 'done', updatedAt: now };
+          changedItems.push(updated);
+          return updated;
+        }
+        return todo;
+      });
+
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
+
+      for (const item of changedItems) {
+        syncTodoUpdateToNotion(item, { status });
+      }
+    },
+    [syncTodoUpdateToNotion],
+  );
 
   const batchSetCompleted = useCallback(
     (ids: string[], completed: boolean) => {
@@ -325,15 +768,21 @@ export function useTodos() {
       }
       const idSet = new Set(ids);
       const currentTodos = todosRef.current;
-      const deleteCount = currentTodos.filter((todo) => idSet.has(todo.id)).length;
+      const toDelete = currentTodos.filter((todo) => idSet.has(todo.id));
+      const deleteCount = toDelete.length;
       if (deleteCount === 0) {
         return;
       }
+
+      const deletedPageIds = toDelete
+        .map((todo) => todo.notionPageId)
+        .filter((pageId): pageId is string => Boolean(pageId));
 
       pushUndoSnapshot(
         `已刪除 ${deleteCount} 筆待辦事項`,
         currentTodos,
         tagsRef.current,
+        deletedPageIds,
       );
 
       const nextTodos = currentTodos
@@ -342,8 +791,26 @@ export function useTodos() {
 
       todosRef.current = nextTodos;
       setTodos(nextTodos);
+
+      if (notionConnectedRef.current && deletedPageIds.length > 0) {
+        void Promise.all(deletedPageIds.map((pageId) => deleteNotionTodo(pageId))).then(
+          (results) => {
+            const failed = results.find((res) => !res.ok);
+            if (failed && !failed.ok) {
+              handleApiFailure(failed.status, failed.code, failed.message);
+              return;
+            }
+            setNotionSync((prev) => ({
+              ...prev,
+              status: 'synced',
+              lastSyncedAt: new Date().toISOString(),
+              error: null,
+            }));
+          },
+        );
+      }
     },
-    [pushUndoSnapshot],
+    [pushUndoSnapshot, handleApiFailure],
   );
 
   const addTag = useCallback((name: string, color: TagColorKey): TagDefinition | null => {
@@ -454,6 +921,10 @@ export function useTodos() {
     todos,
     tags,
     undoSnapshot,
+    notionSync,
+    syncWithNotion,
+    unlockNotion,
+    lockNotion,
     addTodo,
     updateTodo,
     setTodoStatus,

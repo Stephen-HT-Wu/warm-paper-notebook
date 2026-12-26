@@ -8,6 +8,7 @@ import {
   Plus,
   StickyNote,
   Tag,
+  User,
 } from 'lucide-react';
 import type { Priority, TagDefinition, TodoDraft, TodoStatus } from '../types/todo';
 import { getRelativeDateString, getTodayDateString } from '../utils/date';
@@ -34,6 +35,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
   const [status, setStatus] = useState<TodoStatus>('todo');
   const [priority, setPriority] = useState<Priority>('medium');
   const [dueDate, setDueDate] = useState<string>('');
+  const [assignee, setAssignee] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
@@ -55,6 +57,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
     onAddTodo({
       title: trimmed,
       notes: notes.trim(),
+      assignee: assignee.trim(),
       status,
       priority,
       dueDate: dueDate || null,
@@ -63,6 +66,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
 
     setTitle('');
     setNotes('');
+    setAssignee('');
     setStatus('todo');
     setPriority('medium');
     setDueDate('');
@@ -78,6 +82,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
           className="quick-add-input"
           placeholder="寫下新的待辦事項..."
           aria-label="新增待辦標題"
+          maxLength={50}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -163,6 +168,23 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
           >
             明天
           </button>
+        </div>
+
+        <div className="option-group">
+          <label className="option-label" htmlFor="quick-add-assignee">
+            <User size={13} aria-hidden="true" />
+            負責人
+          </label>
+          <input
+            id="quick-add-assignee"
+            type="text"
+            className="assignee-input"
+            aria-label="新待辦負責人"
+            placeholder="例如：小林"
+            maxLength={30}
+            value={assignee}
+            onChange={(e) => setAssignee(e.target.value)}
+          />
         </div>
 
         <button

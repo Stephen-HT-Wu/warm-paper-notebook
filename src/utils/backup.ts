@@ -272,10 +272,29 @@ export function parseAndValidateBackup(rawText: string): ParseBackupResult {
       };
     }
 
+    if (rawTodo.assignee !== undefined && typeof rawTodo.assignee !== 'string') {
+      return {
+        ok: false,
+        error: `第 ${i + 1} 筆待辦事項的負責人（assignee）必須為字串。`,
+      };
+    }
+    if (rawTodo.notionPageId !== undefined && typeof rawTodo.notionPageId !== 'string') {
+      return {
+        ok: false,
+        error: `第 ${i + 1} 筆待辦事項的 notionPageId 必須為字串。`,
+      };
+    }
+
     validatedTodos.push({
       id: rawTodo.id,
       title: rawTodo.title.trim(),
       notes: rawTodo.notes,
+      ...(typeof rawTodo.assignee === 'string'
+        ? { assignee: rawTodo.assignee.trim() }
+        : {}),
+      ...(typeof rawTodo.notionPageId === 'string' && rawTodo.notionPageId.trim()
+        ? { notionPageId: rawTodo.notionPageId.trim() }
+        : {}),
       status,
       completed: status === 'done',
       priority: rawTodo.priority as Priority,

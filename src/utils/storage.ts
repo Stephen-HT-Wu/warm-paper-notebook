@@ -7,6 +7,11 @@ import type {
   TodoStatus,
   ViewMode,
 } from '../types/todo';
+import {
+  createNotionSeedTodos,
+  mapCategoryToDefaultTagId,
+  NOTION_SEED_VERSION,
+} from '../data/notionTodos';
 import { getRelativeDateString, getTodayDateString, isValidDateString } from './date';
 
 export const STORAGE_KEYS = {
@@ -15,6 +20,7 @@ export const STORAGE_KEYS = {
   THEME: 'notebook-todo-theme',
   VIEW_MODE: 'notebook-todo-view-mode',
   INITIALIZED: 'notebook-todo-initialized',
+  NOTION_SEED_VERSION: 'notebook-todo-notion-seed-version',
 } as const;
 
 export const DEFAULT_TAGS: TagDefinition[] = [
@@ -47,8 +53,11 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
   const today = getTodayDateString(now);
   const yesterday = getRelativeDateString(-1, now);
   const inTwoDays = getRelativeDateString(2, now);
+  const notionTodos = createNotionSeedTodos(now, 0);
+  const offset = notionTodos.length;
 
   return [
+    ...notionTodos,
     {
       id: 'seed-todo-1',
       title: '整理本週專案重點與待討論筆記',
@@ -58,7 +67,7 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
       priority: 'high',
       dueDate: today,
       tags: ['tag-work'],
-      order: 0,
+      order: offset,
       createdAt: timestamp,
       updatedAt: timestamp,
     },
@@ -71,7 +80,7 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
       priority: 'medium',
       dueDate: yesterday,
       tags: ['tag-life'],
-      order: 1,
+      order: offset + 1,
       createdAt: timestamp,
       updatedAt: timestamp,
     },
@@ -84,7 +93,7 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
       priority: 'low',
       dueDate: inTwoDays,
       tags: ['tag-study', 'tag-idea'],
-      order: 2,
+      order: offset + 2,
       createdAt: timestamp,
       updatedAt: timestamp,
     },
@@ -218,11 +227,31 @@ function sanitizeTodos(raw: unknown): TodoItem[] | null {
         ? candidate.updatedAt
         : createdAt;
 
+    let notes = typeof candidate.notes === 'string' ? candidate.notes : '';
+    let assignee =
+      typeof candidate.assignee === 'string' ? candidate.assignee.trim() : '';
+
+    // Seamless one-time migration from legacy "負責人：..." note format
+    if (!assignee) {
+      const legacyMatch = notes.trim().match(/^負責人[：:]\s*(.+)$/);
+      if (legacyMatch) {
+        assignee = legacyMatch[1].trim();
+        notes = '';
+      }
+    }
+
+    const notionPageId =
+      typeof candidate.notionPageId === 'string' && candidate.notionPageId.trim().length > 0
+        ? candidate.notionPageId.trim()
+        : undefined;
+
     seen.add(candidate.id);
     result.push({
       id: candidate.id,
       title: candidate.title.trim(),
-      notes: typeof candidate.notes === 'string' ? candidate.notes : '',
+      notes,
+      assignee,
+      ...(notionPageId ? { notionPageId } : {}),
       status,
       completed: status === 'done',
       priority,
@@ -236,6 +265,78 @@ function sanitizeTodos(raw: unknown): TodoItem[] | null {
   return result.sort((a, b) => a.order - b.order);
 }
 
+function mergeNotionSnapshotOnce(
+  existingTodos: TodoItem[],
+  existingTags: TagDefinition[],
+): { todos: TodoItem[]; tags: TagDefinition[]; changed: boolean } {
+  const nextTags = existingTags.map((tag) => ({ ...tag }));
+  let tagsChanged = false;
+
+  const ensureCategoryTag = (category: '工作' | '生活'): string => {
+    const byName = nextTags.find((tag) => tag.name.trim() === category);
+    if (byName) {
+      return byName.id;
+    }
+    const defaultId = mapCategoryToDefaultTagId(category);
+    const byId = nextTags.find((tag) => tag.id === defaultId);
+    if (byId) {
+      return byId.id;
+    }
+    const defaultDef = DEFAULT_TAGS.find((tag) => tag.id === defaultId);
+    if (defaultDef) {
+      nextTags.push({ ...defaultDef });
+      tagsChanged = true;
+      return defaultDef.id;
+    }
+    return defaultId;
+  };
+
+  const incomingNotionTodos = createNotionSeedTodos(new Date(), 0, ensureCategoryTag);
+  const incomingById = new Map(incomingNotionTodos.map((todo) => [todo.id, todo]));
+  let updatedExisting = false;
+
+  // Backfill notionPageId & assignee on already-imported Notion seed rows if missing
+  const patchedExisting = existingTodos.map((todo) => {
+    const matched = incomingById.get(todo.id);
+    if (!matched) {
+      return todo;
+    }
+    const needsPageId = !todo.notionPageId && Boolean(matched.notionPageId);
+    const needsAssignee = !todo.assignee && Boolean(matched.assignee);
+    if (!needsPageId && !needsAssignee) {
+      return todo;
+    }
+    updatedExisting = true;
+    return {
+      ...todo,
+      ...(matched.notionPageId ? { notionPageId: matched.notionPageId } : {}),
+      assignee: todo.assignee || matched.assignee || '',
+    };
+  });
+
+  const existingIds = new Set(patchedExisting.map((todo) => todo.id));
+  const existingTitles = new Set(patchedExisting.map((todo) => todo.title.trim()));
+
+  const toPrepend = incomingNotionTodos.filter(
+    (todo) => !existingIds.has(todo.id) && !existingTitles.has(todo.title.trim()),
+  );
+
+  if (toPrepend.length === 0) {
+    return {
+      todos: patchedExisting,
+      tags: nextTags,
+      changed: tagsChanged || updatedExisting,
+    };
+  }
+
+  const mergedTodos = [...toPrepend, ...patchedExisting].map((todo, index) => ({
+    ...todo,
+    order: index,
+  }));
+
+  return { todos: mergedTodos, tags: nextTags, changed: true };
+}
+
 export function loadInitialNotebookData(): { todos: TodoItem[]; tags: TagDefinition[] } {
   const initialized = safeGetItem(STORAGE_KEYS.INITIALIZED) === 'true';
   const rawItems = safeReadJson<unknown>(STORAGE_KEYS.ITEMS, null);
@@ -247,17 +348,30 @@ export function loadInitialNotebookData(): { todos: TodoItem[]; tags: TagDefinit
     safeWriteJson(STORAGE_KEYS.TAGS, seedTags);
     safeWriteJson(STORAGE_KEYS.ITEMS, seedTodos);
     safeSetItem(STORAGE_KEYS.INITIALIZED, 'true');
+    safeSetItem(STORAGE_KEYS.NOTION_SEED_VERSION, NOTION_SEED_VERSION);
     return { todos: seedTodos, tags: seedTags };
   }
 
   const parsedTags = sanitizeTags(rawTags);
   const parsedTodos = sanitizeTodos(rawItems);
 
-  const tags = parsedTags !== null ? parsedTags : DEFAULT_TAGS.map((tag) => ({ ...tag }));
-  const todos = parsedTodos !== null ? parsedTodos : [];
+  let tags = parsedTags !== null ? parsedTags : DEFAULT_TAGS.map((tag) => ({ ...tag }));
+  let todos = parsedTodos !== null ? parsedTodos : [];
 
   if (!initialized) {
     safeSetItem(STORAGE_KEYS.INITIALIZED, 'true');
+  }
+
+  const syncedNotionVersion = safeGetItem(STORAGE_KEYS.NOTION_SEED_VERSION);
+  if (syncedNotionVersion !== NOTION_SEED_VERSION) {
+    const merged = mergeNotionSnapshotOnce(todos, tags);
+    todos = merged.todos;
+    tags = merged.tags;
+    if (merged.changed) {
+      safeWriteJson(STORAGE_KEYS.TAGS, tags);
+      safeWriteJson(STORAGE_KEYS.ITEMS, todos);
+    }
+    safeSetItem(STORAGE_KEYS.NOTION_SEED_VERSION, NOTION_SEED_VERSION);
   }
 
   return { todos, tags };

@@ -1,0 +1,8 @@
+# Copy this file to .dev.vars for local Cloudflare Worker development.
+# Never commit .dev.vars to Git.
+
+# Notion Internal Integration Token (starts with ntn_...)
+NOTION_TOKEN=ntn_your_notion_integration_token_here
+
+# Simple passcode to protect /api/todos (leave empty to disable lock locally)
+API_PASSCODE=your-passcode-here

@@ -31,6 +31,7 @@ const STATUSES: { value: TodoStatus; label: string }[] = [
 export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProps) {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
+  const [assignee, setAssignee] = useState('');
   const [status, setStatus] = useState<TodoStatus>('todo');
   const [priority, setPriority] = useState<Priority>('medium');
   const [dueDate, setDueDate] = useState<string>('');
@@ -40,6 +41,7 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
     if (!todo) return;
     setTitle(todo.title);
     setNotes(todo.notes);
+    setAssignee(todo.assignee ?? '');
     setStatus(todo.status);
     setPriority(todo.priority);
     setDueDate(todo.dueDate ?? '');
@@ -75,6 +77,7 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
     onSave(todo.id, {
       title: trimmed,
       notes: notes.trim(),
+      assignee: assignee.trim(),
       status,
       priority,
       dueDate: dueDate || null,
@@ -124,8 +127,24 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="輸入待辦標題..."
+                maxLength={50}
                 autoFocus
                 required
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="edit-todo-assignee">
+                負責人
+              </label>
+              <input
+                id="edit-todo-assignee"
+                type="text"
+                className="form-input"
+                value={assignee}
+                onChange={(e) => setAssignee(e.target.value)}
+                placeholder="例如：小林、小陳"
+                maxLength={30}
               />
             </div>
 

@@ -2010,3 +2010,119 @@
     justify-content: space-between;
   }
 }
+
+/* ---- Assignee Field & Badge ---- */
+.assignee-input {
+  width: 112px;
+  padding: 5px 9px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.assignee-input::placeholder {
+  color: var(--text-muted);
+}
+
+.assignee-input:focus {
+  outline: none;
+  border-color: var(--accent-terracotta);
+  box-shadow: 0 0 0 3px var(--accent-terracotta-soft);
+}
+
+.assignee-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--accent-ink-blue);
+  background: var(--accent-ink-blue-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  line-height: 1.35;
+}
+
+/* ---- Notion Sync Controls & Modal ---- */
+.notion-sync-btn.is-sync-synced {
+  border-color: var(--status-done);
+  color: var(--status-done);
+}
+
+.notion-sync-btn.is-sync-locked {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+.notion-sync-btn.is-sync-error {
+  border-color: var(--accent-terracotta);
+  color: var(--accent-terracotta);
+}
+
+@keyframes notion-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.notion-sync-spin {
+  animation: notion-spin 0.9s linear infinite;
+}
+
+.notion-setup-guide,
+.notion-passcode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notion-guide-lead {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.notion-guide-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+.notion-guide-list code,
+.notion-guide-lead code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+}
+
+.notion-error-alert {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-terracotta-soft);
+  color: var(--accent-terracotta);
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+
+.notion-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

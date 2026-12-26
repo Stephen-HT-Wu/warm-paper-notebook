@@ -23,21 +23,26 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(within(board).getByRole('heading', { name: 'Doing' })).toBeInTheDocument();
     expect(within(board).getByRole('heading', { name: 'Done' })).toBeInTheDocument();
 
-    // 3 seeded sample todos distributed across Doing (1) and To Do (2)
+    // 4 Notion todos + 3 seeded sample todos distributed across To Do (5), Doing (1), Done (1)
     const doingCol = within(board).getByRole('list', { name: 'Doing 清單' });
     const todoCol = within(board).getByRole('list', { name: 'To Do 清單' });
+    const doneCol = within(board).getByRole('list', { name: 'Done 清單' });
     expect(within(doingCol).getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
+    expect(within(doneCol).getByText('繳信用卡費')).toBeInTheDocument();
+    expect(within(todoCol).getByText('預約健康檢查')).toBeInTheDocument();
+    expect(within(todoCol).getByText('回覆建商週報')).toBeInTheDocument();
+    expect(within(todoCol).getByText('準備說明會簡報')).toBeInTheDocument();
     expect(within(todoCol).getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
     expect(within(todoCol).getByText('閱讀設計文章並記錄三個靈感片段')).toBeInTheDocument();
 
     // Progress header and sidebar stats
-    expect(screen.getByText('完成進度 0/3')).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 1/7')).toBeInTheDocument();
+    expect(screen.getByText('14%')).toBeInTheDocument();
 
     const summary = screen.getByLabelText('記事摘要');
-    expect(within(summary).getByText('To Do').previousElementSibling).toHaveTextContent('2');
+    expect(within(summary).getByText('To Do').previousElementSibling).toHaveTextContent('5');
     expect(within(summary).getByText('Doing').previousElementSibling).toHaveTextContent('1');
-    expect(within(summary).getByText('Done').previousElementSibling).toHaveTextContent('0');
+    expect(within(summary).getByText('Done').previousElementSibling).toHaveTextContent('1');
 
     // Default 4 tags in sidebar
     const tagList = screen.getByRole('list', { name: '標籤篩選列表' });
@@ -66,6 +71,9 @@ describe('Warm Notebook Todo App integration tests', () => {
     // Set due date to today via quick button
     await user.click(within(form).getByRole('button', { name: '今天' }));
 
+    // Enter assignee
+    await user.type(within(form).getByLabelText('新待辦負責人'), '小王');
+
     // Select tags: 工作 & 靈感
     const tagsGroup = within(form).getByRole('group', { name: '選擇新待辦標籤' });
     await user.click(within(tagsGroup).getByRole('button', { name: '工作' }));
@@ -86,11 +94,12 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(within(card!).getByText('附上最新版手帳色票連結')).toBeInTheDocument();
     expect(within(card!).getByText('高優先')).toBeInTheDocument();
     expect(within(card!).getByText('今天到期')).toBeInTheDocument();
+    expect(within(card!).getByText('小王')).toBeInTheDocument();
     expect(within(card!).getByText('工作')).toBeInTheDocument();
     expect(within(card!).getByText('靈感')).toBeInTheDocument();
 
-    // Stats updated to 4 total
-    expect(screen.getByText('完成進度 0/4')).toBeInTheDocument();
+    // Stats updated to 8 total (1 Done from Notion snapshot)
+    expect(screen.getByText('完成進度 1/8')).toBeInTheDocument();
     expect(titleInput).toHaveValue('');
   });
 
@@ -155,8 +164,8 @@ describe('Warm Notebook Todo App integration tests', () => {
 
     const doneCol = screen.getByRole('list', { name: 'Done 清單' });
     expect(within(doneCol).getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
-    expect(screen.getByText('完成進度 1/3')).toBeInTheDocument();
-    expect(screen.getByText('33%')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 2/7')).toBeInTheDocument();
+    expect(screen.getByText('29%')).toBeInTheDocument();
 
     // Switch to List view and verify persistence
     const viewToggle = screen.getByRole('group', { name: '檢視模式切換' });
@@ -208,6 +217,12 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
     expect(screen.queryByText('閱讀設計文章並記錄三個靈感片段')).not.toBeInTheDocument();
+
+    // Search by assignee
+    await user.clear(searchInput);
+    await user.type(searchInput, '小陳');
+    expect(screen.getByText('回覆建商週報')).toBeInTheDocument();
+    expect(screen.queryByText('準備說明會簡報')).not.toBeInTheDocument();
   });
 
   it('creates a custom tag, attaches it to a new todo, and filters by that tag', async () => {
@@ -246,9 +261,9 @@ describe('Warm Notebook Todo App integration tests', () => {
     render(<App />);
 
     const clearBtn = screen.getByRole('button', { name: '清除已完成' });
-    expect(clearBtn).toBeDisabled();
+    expect(clearBtn).toBeEnabled();
 
-    // Mark one todo complete
+    // Mark another todo complete (total 2 completed)
     await user.click(
       screen.getByRole('checkbox', {
         name: '標記「補充手沖咖啡豆與書桌便利貼」為已完成',
@@ -259,14 +274,17 @@ describe('Warm Notebook Todo App integration tests', () => {
     // Clear completed
     await user.click(clearBtn);
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
-    expect(screen.getByText('完成進度 0/2')).toBeInTheDocument();
+    expect(screen.queryByText('繳信用卡費')).not.toBeInTheDocument();
+    expect(screen.getByText('完成進度 0/5')).toBeInTheDocument();
+    expect(clearBtn).toBeDisabled();
 
     // Undo toast appears -> click 復原
     const undoBtn = screen.getByRole('button', { name: '復原' });
     await user.click(undoBtn);
 
     expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
-    expect(screen.getByText('完成進度 1/3')).toBeInTheDocument();
+    expect(screen.getByText('繳信用卡費')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 2/7')).toBeInTheDocument();
   });
 
   it('supports batch select mode for batch status updates and batch deletion with undo', async () => {
@@ -284,14 +302,14 @@ describe('Warm Notebook Todo App integration tests', () => {
     await user.click(screen.getByRole('checkbox', { name: '選取 補充手沖咖啡豆與書桌便利貼' }));
     expect(within(batchBar).getByText('已選取 2 項')).toBeInTheDocument();
 
-    // Batch complete
+    // Batch complete (plus 1 already Done -> 3/7)
     await user.click(within(batchBar).getByRole('button', { name: '標記完成' }));
-    expect(screen.getByText('完成進度 2/3')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 3/7')).toBeInTheDocument();
     expect(within(batchBar).getByText('已選取 0 項')).toBeInTheDocument();
 
     // Select all visible and batch delete
     await user.click(within(batchBar).getByRole('button', { name: '全選' }));
-    expect(within(batchBar).getByText('已選取 3 項')).toBeInTheDocument();
+    expect(within(batchBar).getByText('已選取 7 項')).toBeInTheDocument();
 
     await user.click(within(batchBar).getByRole('button', { name: '批次刪除' }));
     expect(screen.queryByRole('region', { name: '批次操作工具列' })).not.toBeInTheDocument();
@@ -300,9 +318,9 @@ describe('Warm Notebook Todo App integration tests', () => {
     // Empty state cat illustration appears
     expect(screen.getByText('今天的畫室還很安靜')).toBeInTheDocument();
 
-    // Undo batch delete restores all 3 items
+    // Undo batch delete restores all 7 items
     await user.click(screen.getByRole('button', { name: '復原' }));
-    expect(screen.getByText('完成進度 2/3')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 3/7')).toBeInTheDocument();
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
   });
 
@@ -392,7 +410,7 @@ describe('Warm Notebook Todo App integration tests', () => {
     await user.click(within(dialog).getByRole('button', { name: '合併至現有資料' }));
 
     expect(
-      await within(dialog).findByText(/已合併匯入：新增 2 筆待辦、1 個標籤（目前共 5 筆）/),
+      await within(dialog).findByText(/已合併匯入：新增 2 筆待辦、1 個標籤（目前共 9 筆）/),
     ).toBeInTheDocument();
 
     // Theme restored from backup
@@ -404,9 +422,51 @@ describe('Warm Notebook Todo App integration tests', () => {
 
     expect(screen.getByText('整理水彩手帳貼紙收藏')).toBeInTheDocument();
     expect(screen.getByText('寫一張明信片寄給老朋友')).toBeInTheDocument();
-    expect(screen.getByText('完成進度 1/5')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 2/9')).toBeInTheDocument();
 
     const tagList = screen.getByRole('list', { name: '標籤篩選列表' });
     expect(within(tagList).getByText('手作')).toBeInTheDocument();
+  });
+
+  it('merges Notion snapshot todos once into pre-existing localStorage without re-adding deleted items', async () => {
+    const user = userEvent.setup();
+    const now = new Date().toISOString();
+    window.localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+    window.localStorage.setItem(
+      STORAGE_KEYS.ITEMS,
+      JSON.stringify([
+        {
+          id: 'existing-1',
+          title: '原有自訂任務',
+          notes: '',
+          status: 'todo',
+          completed: false,
+          priority: 'medium',
+          dueDate: null,
+          tags: ['tag-work'],
+          order: 0,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ]),
+    );
+
+    const { unmount } = render(<App />);
+
+    expect(screen.getByText('原有自訂任務')).toBeInTheDocument();
+    expect(screen.getByText('繳信用卡費')).toBeInTheDocument();
+    expect(screen.getByText('預約健康檢查')).toBeInTheDocument();
+    expect(screen.getByText('回覆建商週報')).toBeInTheDocument();
+    expect(screen.getByText('準備說明會簡報')).toBeInTheDocument();
+    expect(screen.getByText('完成進度 1/5')).toBeInTheDocument();
+
+    // Delete one Notion item and re-mount to verify it is not re-added
+    await user.click(screen.getByRole('button', { name: '刪除 繳信用卡費' }));
+    expect(screen.queryByText('繳信用卡費')).not.toBeInTheDocument();
+
+    unmount();
+    render(<App />);
+    expect(screen.queryByText('繳信用卡費')).not.toBeInTheDocument();
+    expect(screen.getByText('完成進度 0/4')).toBeInTheDocument();
   });
 });

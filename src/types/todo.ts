@@ -30,6 +30,8 @@ export interface TodoItem {
   id: string;
   title: string;
   notes: string;
+  assignee?: string;
+  notionPageId?: string;
   status: TodoStatus;
   completed: boolean;
   priority: Priority;
@@ -43,10 +45,26 @@ export interface TodoItem {
 export interface TodoDraft {
   title: string;
   notes?: string;
+  assignee?: string;
   status?: TodoStatus;
   priority?: Priority;
   dueDate?: string | null;
   tags?: string[];
+}
+
+export type NotionSyncStatus =
+  | 'local'
+  | 'unconfigured'
+  | 'locked'
+  | 'syncing'
+  | 'synced'
+  | 'error';
+
+export interface NotionSyncState {
+  status: NotionSyncStatus;
+  lastSyncedAt: string | null;
+  error: string | null;
+  passcodeRequired: boolean;
 }
 
 export interface TodoFilterState {

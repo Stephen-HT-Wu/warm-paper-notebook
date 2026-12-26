@@ -1,13 +1,16 @@
-import { Download, Moon, Sparkles, Sun } from 'lucide-react';
-import type { ThemeMode } from '../types/todo';
+import { AlertCircle, Cloud, Download, Lock, Moon, RefreshCw, Sparkles, Sun } from 'lucide-react';
+import type { NotionSyncState, ThemeMode } from '../types/todo';
 import { formatNotebookHeaderDate } from '../utils/date';
 import atelierHeaderArt from '../assets/korean-atelier-header.jpg';
 import { BotanicalSparkleAccent } from './PastelIllustrations';
 
 interface NotebookHeaderProps {
   theme: ThemeMode;
+  notionSync: NotionSyncState;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
+  onOpenNotionSync: () => void;
+  onQuickSyncNotion: () => void;
   completedCount: number;
   totalCount: number;
   completionRate: number;
@@ -15,8 +18,11 @@ interface NotebookHeaderProps {
 
 export function NotebookHeader({
   theme,
+  notionSync,
   onToggleTheme,
   onOpenBackup,
+  onOpenNotionSync,
+  onQuickSyncNotion,
   completedCount,
   totalCount,
   completionRate,
@@ -72,6 +78,61 @@ export function NotebookHeader({
         </div>
 
         <div className="header-actions">
+          {notionSync.status !== 'local' && (
+            <button
+              type="button"
+              className={`btn notion-sync-btn is-sync-${notionSync.status}`}
+              onClick={
+                notionSync.status === 'synced'
+                  ? onQuickSyncNotion
+                  : onOpenNotionSync
+              }
+              aria-label={
+                notionSync.status === 'locked'
+                  ? '解鎖 Notion 同步'
+                  : notionSync.status === 'unconfigured'
+                    ? '設定 Notion 同步'
+                    : notionSync.status === 'error'
+                      ? 'Notion 同步失敗，點擊檢視'
+                      : '與 Notion 重新同步'
+              }
+              title={
+                notionSync.error
+                  ? notionSync.error
+                  : notionSync.lastSyncedAt
+                    ? `上次同步：${new Date(notionSync.lastSyncedAt).toLocaleTimeString('zh-TW')}`
+                    : 'Notion 雙向同步'
+              }
+              disabled={notionSync.status === 'syncing'}
+            >
+              {notionSync.status === 'locked' ? (
+                <>
+                  <Lock size={14} aria-hidden="true" />
+                  <span>解鎖 Notion</span>
+                </>
+              ) : notionSync.status === 'unconfigured' ? (
+                <>
+                  <Cloud size={14} aria-hidden="true" />
+                  <span>設定 Notion</span>
+                </>
+              ) : notionSync.status === 'error' ? (
+                <>
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>同步異常</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw
+                    size={14}
+                    aria-hidden="true"
+                    className={notionSync.status === 'syncing' ? 'notion-sync-spin' : ''}
+                  />
+                  <span>{notionSync.status === 'syncing' ? '同步中…' : '已同步 Notion'}</span>
+                </>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             className="btn"

@@ -21,6 +21,7 @@ import { TodoList } from './components/TodoList';
 import { TodoEditModal } from './components/TodoEditModal';
 import { BatchActionBar } from './components/BatchActionBar';
 import { BackupModal } from './components/BackupModal';
+import { NotionAuthModal } from './components/NotionAuthModal';
 import { UndoToast } from './components/UndoToast';
 
 const INITIAL_FILTER: TodoFilterState = {
@@ -38,6 +39,10 @@ export function App() {
     todos,
     tags,
     undoSnapshot,
+    notionSync,
+    syncWithNotion,
+    unlockNotion,
+    lockNotion,
     addTodo,
     updateTodo,
     setTodoStatus,
@@ -59,6 +64,7 @@ export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(() => loadViewMode());
   const [editingTodo, setEditingTodo] = useState<TodoItem | null>(null);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isNotionModalOpen, setIsNotionModalOpen] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
@@ -200,8 +206,13 @@ export function App() {
       <div className={`notebook-shell ${viewMode === 'board' ? 'is-board-view' : ''}`}>
         <NotebookHeader
           theme={theme}
+          notionSync={notionSync}
           onToggleTheme={toggleTheme}
           onOpenBackup={() => setIsBackupOpen(true)}
+          onOpenNotionSync={() => setIsNotionModalOpen(true)}
+          onQuickSyncNotion={() => {
+            void syncWithNotion();
+          }}
           completedCount={stats.completed}
           totalCount={stats.total}
           completionRate={stats.completionRate}
@@ -297,6 +308,15 @@ export function App() {
         theme={theme}
         onImport={handleImportBackup}
         onClose={() => setIsBackupOpen(false)}
+      />
+
+      <NotionAuthModal
+        isOpen={isNotionModalOpen}
+        notionSync={notionSync}
+        onUnlock={unlockNotion}
+        onSyncNow={() => syncWithNotion()}
+        onClearPasscode={lockNotion}
+        onClose={() => setIsNotionModalOpen(false)}
       />
 
       <UndoToast snapshot={undoSnapshot} onUndo={undo} onDismiss={dismissUndo} />

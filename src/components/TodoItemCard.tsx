@@ -7,6 +7,7 @@ import {
   GripVertical,
   Pencil,
   Trash2,
+  User,
 } from 'lucide-react';
 import type { Priority, TagDefinition, TodoItem, TodoStatus } from '../types/todo';
 import { getDueStatus } from '../utils/date';
@@ -166,6 +167,13 @@ export function TodoItemCard({
                   <Calendar size={12} aria-hidden="true" />
                 )}
                 <span>{dueInfo.label}</span>
+              </span>
+            )}
+
+            {todo.assignee && (
+              <span className="assignee-badge" aria-label={`負責人 ${todo.assignee}`}>
+                <User size={11} aria-hidden="true" />
+                <span>{todo.assignee}</span>
               </span>
             )}
 
