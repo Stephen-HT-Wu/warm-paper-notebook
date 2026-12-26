@@ -92,15 +92,14 @@ export function FilterToolbar({
 
       <div className="filter-controls-row">
         <div className="filter-left-controls">
-          <div className="segmented-tabs" role="tablist" aria-label="狀態篩選">
+          <div className="segmented-tabs" role="group" aria-label="狀態篩選">
             {STATUS_TABS.map((tab) => {
               const isActive = filter.status === tab.value;
               return (
                 <button
                   key={tab.value}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   className={`segmented-tab is-tab-${tab.value} ${isActive ? 'is-active' : ''}`}
                   onClick={() => onUpdateFilter({ status: tab.value })}
                 >

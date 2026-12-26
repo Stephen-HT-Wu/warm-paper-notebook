@@ -6,26 +6,32 @@
 /* ---- Tag Color Mapping Helpers ---- */
 .tag-tone-terracotta {
   --tag-accent: var(--accent-terracotta);
+  --tag-ink: var(--accent-terracotta-ink);
   --tag-soft: var(--accent-terracotta-soft);
 }
 .tag-tone-amber {
   --tag-accent: var(--accent-amber);
+  --tag-ink: var(--accent-amber-ink);
   --tag-soft: var(--accent-amber-soft);
 }
 .tag-tone-forest {
   --tag-accent: var(--accent-forest);
+  --tag-ink: var(--accent-forest-ink);
   --tag-soft: var(--accent-forest-soft);
 }
 .tag-tone-inkBlue {
   --tag-accent: var(--accent-ink-blue);
+  --tag-ink: var(--accent-ink-blue-ink);
   --tag-soft: var(--accent-ink-blue-soft);
 }
 .tag-tone-lavender {
   --tag-accent: var(--accent-lavender);
+  --tag-ink: var(--accent-lavender-ink);
   --tag-soft: var(--accent-lavender-soft);
 }
 .tag-tone-blush {
   --tag-accent: var(--accent-blush);
+  --tag-ink: var(--accent-blush-ink);
   --tag-soft: var(--accent-blush-soft);
 }
 
@@ -117,14 +123,14 @@
 }
 
 [data-theme='dark'] .header-atelier-art {
-  background: #F7F1E7;
-  border-color: rgba(242, 236, 228, 0.24);
+  background: #ECE4D9;
+  border-color: rgba(242, 236, 228, 0.16);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
 }
 
 [data-theme='dark'] .header-atelier-img {
   mix-blend-mode: normal;
-  filter: brightness(0.95) saturate(0.96);
+  filter: brightness(0.9) saturate(0.92);
 }
 
 .header-titles {
@@ -143,12 +149,12 @@
   font-family: var(--font-hand);
   font-size: 1.5rem;
   line-height: 1.05;
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
   letter-spacing: 0.02em;
 }
 
 .header-botanical-accent {
-  color: var(--accent-forest);
+  color: var(--accent-forest-ink);
   flex-shrink: 0;
 }
 
@@ -171,12 +177,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--accent-blush-soft);
-  color: var(--accent-blush);
+  color: var(--accent-blush-ink);
   letter-spacing: 0.02em;
 }
 
@@ -209,7 +215,7 @@
 
 .header-progress-pct {
   font-weight: 700;
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 .progress-track {
@@ -268,21 +274,21 @@
 }
 
 .btn-primary {
-  background: var(--accent-terracotta);
-  border-color: var(--accent-terracotta);
+  background: var(--accent-terracotta-strong);
+  border-color: var(--accent-terracotta-strong);
   color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-terracotta);
-  border-color: var(--accent-terracotta);
-  filter: brightness(1.05);
+  background: var(--accent-terracotta-strong);
+  border-color: var(--accent-terracotta-strong);
+  filter: brightness(1.06);
 }
 
 .btn-soft-danger {
   background: var(--danger-soft);
   border-color: transparent;
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .btn-soft-danger:hover:not(:disabled) {
@@ -291,13 +297,13 @@
 }
 
 .btn-danger {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-strong);
+  border-color: var(--danger-strong);
   color: var(--text-inverse);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--danger);
+  background: var(--danger-strong);
   filter: brightness(1.06);
 }
 
@@ -316,18 +322,18 @@
 .btn-active {
   background: var(--accent-terracotta-soft);
   border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
 }
 
 .btn-sm {
-  padding: 5px 10px;
+  padding: 6px 11px;
   font-size: 0.8rem;
 }
 
 .btn-icon {
   padding: 6px;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 
 /* ---- Notebook Two-Column Spread ---- */
@@ -438,7 +444,7 @@
 
 .count-badge.is-alert {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
   border-color: transparent;
 }
 
@@ -505,9 +511,9 @@
 }
 
 .tag-delete-btn {
-  opacity: 0.55;
-  width: 26px;
-  height: 26px;
+  opacity: 0.65;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border-radius: var(--radius-sm);
   border: none;
@@ -527,7 +533,7 @@
 }
 
 .tag-delete-btn:hover {
-  color: var(--danger);
+  color: var(--danger-ink);
   background: var(--danger-soft);
 }
 
@@ -556,12 +562,13 @@
 
 .add-tag-input:focus {
   outline: none;
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta-strong);
+  box-shadow: 0 0 0 3px var(--accent-terracotta-soft);
 }
 
 .add-tag-error {
   font-size: 0.76rem;
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .color-swatch-row {
@@ -631,13 +638,13 @@
 }
 
 [data-theme='dark'] .summary-cat-vignette {
-  background: #F7F1E7;
-  border-color: rgba(242, 236, 228, 0.22);
+  background: #ECE4D9;
+  border-color: rgba(242, 236, 228, 0.16);
 }
 
 [data-theme='dark'] .summary-cat-img {
   mix-blend-mode: normal;
-  filter: brightness(0.95) saturate(0.96);
+  filter: brightness(0.9) saturate(0.92);
 }
 
 .summary-note-title {
@@ -675,20 +682,20 @@
 }
 
 .summary-stat-value.is-todo {
-  color: var(--status-todo);
+  color: var(--status-todo-ink);
 }
 
 .summary-stat-value.is-doing {
-  color: var(--status-doing);
+  color: var(--status-doing-ink);
 }
 
 .summary-stat-value.is-done {
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 .summary-stat-label {
   display: block;
-  font-size: 0.69rem;
+  font-size: 0.73rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-top: 2px;
@@ -830,38 +837,38 @@
 
 .pill-btn.is-priority-high.is-active {
   background: var(--accent-terracotta-soft);
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
 }
 
 .pill-btn.is-priority-medium.is-active {
   background: var(--accent-amber-soft);
-  color: var(--accent-amber);
+  color: var(--accent-amber-ink);
 }
 
 .pill-btn.is-priority-low.is-active {
   background: var(--accent-forest-soft);
-  color: var(--accent-forest);
+  color: var(--accent-forest-ink);
 }
 
 .pill-btn.is-status-todo.is-active {
   background: var(--status-todo-soft);
-  color: var(--status-todo);
+  color: var(--status-todo-ink);
 }
 
 .pill-btn.is-status-doing.is-active {
   background: var(--status-doing-soft);
-  color: var(--status-doing);
+  color: var(--status-doing-ink);
 }
 
 .pill-btn.is-status-done.is-active {
   background: var(--status-done-soft);
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 .date-input {
-  padding: 4px 8px;
+  padding: 5px 8px;
   font-family: var(--font-sans);
-  font-size: 0.79rem;
+  font-size: 0.8rem;
   color: var(--text-primary);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
@@ -870,13 +877,14 @@
 
 .date-input:focus {
   outline: none;
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta-strong);
+  box-shadow: 0 0 0 3px var(--accent-terracotta-soft);
 }
 
 .quick-date-btn {
-  padding: 4px 8px;
+  padding: 4px 9px;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--bg-paper);
@@ -893,7 +901,7 @@
 .quick-date-btn.is-active {
   background: var(--accent-amber-soft);
   border-color: var(--accent-amber);
-  color: var(--accent-amber);
+  color: var(--accent-amber-ink);
   font-weight: 600;
 }
 
@@ -920,7 +928,8 @@
 
 .quick-add-notes:focus {
   outline: none;
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta-strong);
+  box-shadow: 0 0 0 3px var(--accent-terracotta-soft);
 }
 
 /* ---- Washi-Tape Tag Chips ---- */
@@ -930,9 +939,9 @@
   gap: 5px;
   padding: 2.5px 9px 2.5px 8px;
   font-family: var(--font-sans);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--tag-accent, var(--text-primary));
+  color: var(--tag-ink, var(--text-primary));
   background: var(--tag-soft, var(--bg-sidebar));
   border: 1px solid transparent;
   border-left: 3px solid var(--tag-accent, var(--accent-terracotta));
@@ -943,7 +952,7 @@
 
 .washi-chip-btn {
   cursor: pointer;
-  opacity: 0.72;
+  opacity: 0.8;
   transition: opacity 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
@@ -1086,15 +1095,15 @@
 }
 
 .segmented-tab.is-tab-todo.is-active {
-  color: var(--status-todo);
+  color: var(--status-todo-ink);
 }
 
 .segmented-tab.is-tab-doing.is-active {
-  color: var(--status-doing);
+  color: var(--status-doing-ink);
 }
 
 .segmented-tab.is-tab-done.is-active {
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 .notebook-select {
@@ -1110,7 +1119,8 @@
 
 .notebook-select:focus {
   outline: none;
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta-strong);
+  box-shadow: 0 0 0 3px var(--accent-terracotta-soft);
 }
 
 .sort-hint-pill {
@@ -1120,7 +1130,8 @@
   align-self: flex-start;
   padding: 5px 11px;
   font-size: 0.77rem;
-  color: var(--accent-ink-blue);
+  font-weight: 500;
+  color: var(--accent-ink-blue-ink);
   background: var(--accent-ink-blue-soft);
   border-radius: 999px;
 }
@@ -1152,6 +1163,7 @@
 
 .kanban-column.is-col-todo {
   --col-accent: var(--status-todo);
+  --col-ink: var(--status-todo-ink);
   --col-soft: var(--status-todo-soft);
   --col-surface: var(--status-todo-surface);
   --col-border: var(--status-todo-border);
@@ -1159,6 +1171,7 @@
 
 .kanban-column.is-col-doing {
   --col-accent: var(--status-doing);
+  --col-ink: var(--status-doing-ink);
   --col-soft: var(--status-doing-soft);
   --col-surface: var(--status-doing-surface);
   --col-border: var(--status-doing-border);
@@ -1166,6 +1179,7 @@
 
 .kanban-column.is-col-done {
   --col-accent: var(--status-done);
+  --col-ink: var(--status-done-ink);
   --col-soft: var(--status-done-soft);
   --col-surface: var(--status-done-surface);
   --col-border: var(--status-done-border);
@@ -1231,7 +1245,7 @@
   align-items: center;
   justify-content: center;
   background: var(--col-soft);
-  color: var(--col-accent);
+  color: var(--col-ink);
 }
 
 .kanban-column-list {
@@ -1281,8 +1295,8 @@
 .todo-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px 11px;
+  gap: 11px;
+  padding: 14px 15px 12px;
   background: var(--bg-paper-elevated);
   border: 1px solid var(--border-subtle);
   border-left: 3.5px solid var(--card-status-color, var(--border-subtle));
@@ -1353,8 +1367,8 @@
 }
 
 .drag-handle {
-  width: 22px;
-  height: 24px;
+  width: 26px;
+  height: 28px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1489,9 +1503,9 @@
 }
 
 .status-pill-btn {
-  font-size: 0.71rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: 999px;
   color: var(--text-muted);
   background: transparent;
@@ -1504,17 +1518,17 @@
 
 .status-pill-btn.is-tone-todo.is-current {
   background: var(--status-todo-soft);
-  color: var(--status-todo);
+  color: var(--status-todo-ink);
 }
 
 .status-pill-btn.is-tone-doing.is-current {
   background: var(--status-doing-soft);
-  color: var(--status-doing);
+  color: var(--status-doing-ink);
 }
 
 .status-pill-btn.is-tone-done.is-current {
   background: var(--status-done-soft);
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 /* Priority Badge */
@@ -1522,53 +1536,54 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 2.5px 8px;
   border-radius: 999px;
+  line-height: 1.35;
 }
 
 .priority-badge.priority-high {
   background: var(--accent-terracotta-soft);
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
 }
 
 .priority-badge.priority-medium {
   background: var(--accent-amber-soft);
-  color: var(--accent-amber);
+  color: var(--accent-amber-ink);
 }
 
 .priority-badge.priority-low {
   background: var(--accent-forest-soft);
-  color: var(--accent-forest);
+  color: var(--accent-forest-ink);
 }
 
-/* Due Date Badge & Stamp-like Overdue Badge */
+/* Due Date Badge & Clean Overdue Badge */
 .due-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  padding: 2px 7px;
+  padding: 2.5px 8px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   background: var(--bg-sidebar);
+  line-height: 1.35;
 }
 
 .due-badge.due-today {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-ink);
   font-weight: 600;
 }
 
 .due-badge.due-overdue {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
   border: 1.5px dashed var(--danger);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  transform: rotate(-1deg);
+  letter-spacing: 0.01em;
   padding: 2px 8px;
 }
 
@@ -1613,14 +1628,14 @@
 }
 
 [data-theme='dark'] .empty-state-illustration-frame {
-  background: #F7F1E7;
-  border: 1px solid rgba(242, 236, 228, 0.24);
+  background: #ECE4D9;
+  border: 1px solid rgba(242, 236, 228, 0.16);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
 }
 
 [data-theme='dark'] .empty-state-illustration {
   mix-blend-mode: normal;
-  filter: brightness(0.95) saturate(0.96);
+  filter: brightness(0.9) saturate(0.92);
 }
 
 .empty-state-title {
@@ -1796,19 +1811,19 @@
 
 .alert-error {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
   border: 1px solid var(--danger);
 }
 
 .alert-success {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-ink);
   border: 1px solid var(--success);
 }
 
 .alert-info {
   background: var(--accent-ink-blue-soft);
-  color: var(--accent-ink-blue);
+  color: var(--accent-ink-blue-ink);
   border: 1px solid var(--accent-ink-blue);
 }
 
@@ -1843,7 +1858,7 @@
 .batch-count {
   font-size: 0.86rem;
   font-weight: 700;
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
   padding-right: 4px;
 }
 
@@ -2039,9 +2054,9 @@
   align-items: center;
   gap: 4px;
   padding: 2.5px 8px;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--accent-ink-blue);
+  color: var(--accent-ink-blue-ink);
   background: var(--accent-ink-blue-soft);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
@@ -2051,17 +2066,17 @@
 /* ---- Notion Sync Controls & Modal ---- */
 .notion-sync-btn.is-sync-synced {
   border-color: var(--status-done);
-  color: var(--status-done);
+  color: var(--status-done-ink);
 }
 
 .notion-sync-btn.is-sync-locked {
   border-color: var(--accent-amber);
-  color: var(--accent-amber);
+  color: var(--accent-amber-ink);
 }
 
 .notion-sync-btn.is-sync-error {
   border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
 }
 
 @keyframes notion-spin {
@@ -2115,7 +2130,7 @@
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   background: var(--accent-terracotta-soft);
-  color: var(--accent-terracotta);
+  color: var(--accent-terracotta-ink);
   font-size: 0.83rem;
   font-weight: 500;
 }

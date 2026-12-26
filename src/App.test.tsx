@@ -174,17 +174,17 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(window.localStorage.getItem(STORAGE_KEYS.VIEW_MODE)).toBe('list');
 
     // Filter by status tabs (To Do / Doing / Done / 全部)
-    const statusTabs = screen.getByRole('tablist', { name: '狀態篩選' });
+    const statusTabs = screen.getByRole('group', { name: '狀態篩選' });
 
-    await user.click(within(statusTabs).getByRole('tab', { name: 'Doing' }));
+    await user.click(within(statusTabs).getByRole('button', { name: 'Doing' }));
     expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
     expect(screen.queryByText('整理本週專案重點與待討論筆記')).not.toBeInTheDocument();
 
-    await user.click(within(statusTabs).getByRole('tab', { name: 'Done' }));
+    await user.click(within(statusTabs).getByRole('button', { name: 'Done' }));
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
 
-    await user.click(within(statusTabs).getByRole('tab', { name: '全部' }));
+    await user.click(within(statusTabs).getByRole('button', { name: '全部' }));
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
     expect(screen.getByText('閱讀設計文章並記錄三個靈感片段')).toBeInTheDocument();

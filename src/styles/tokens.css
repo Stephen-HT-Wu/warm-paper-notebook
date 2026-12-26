@@ -21,46 +21,60 @@
 
   /* Ink & typography colors (warm cocoa-plum instead of pure black) */
   --text-primary: #3D3535;
-  --text-secondary: #685E5D;
-  --text-muted: #938784;
+  --text-secondary: #5C5251;
+  --text-muted: #6E625F;
   --text-inverse: #FFFDFB;
 
-  /* Daol Pastel Illustrator Palette (6 Signature Tones) */
+  /* Daol Pastel Illustrator Palette (6 Signature Tones — fills/accents + AA ink) */
   --accent-terracotta: #D9846B;
+  --accent-terracotta-strong: #A8523B;
+  --accent-terracotta-ink: #A8523B;
   --accent-terracotta-soft: rgba(217, 132, 107, 0.15);
   --accent-amber: #CFA04B;
+  --accent-amber-ink: #8A6218;
   --accent-amber-soft: rgba(207, 160, 75, 0.16);
   --accent-forest: #679780;
+  --accent-forest-ink: #3E6B55;
   --accent-forest-soft: rgba(103, 151, 128, 0.15);
   --accent-ink-blue: #6B8EAD;
+  --accent-ink-blue-ink: #3F6382;
   --accent-ink-blue-soft: rgba(107, 142, 173, 0.15);
   --accent-lavender: #9883B5;
+  --accent-lavender-ink: #655084;
   --accent-lavender-soft: rgba(152, 131, 181, 0.16);
   --accent-blush: #D48897;
+  --accent-blush-ink: #994D5E;
   --accent-blush-soft: rgba(212, 136, 151, 0.16);
 
   /* Three-Column Kanban Status Palette (To Do / Doing / Done) */
   --status-todo: #6B8EAD;
+  --status-todo-ink: #3F6382;
   --status-todo-soft: rgba(107, 142, 173, 0.14);
   --status-todo-surface: #F3F7FB;
   --status-todo-border: rgba(107, 142, 173, 0.25);
 
   --status-doing: #D9846B;
+  --status-doing-ink: #A8523B;
   --status-doing-soft: rgba(217, 132, 107, 0.16);
   --status-doing-surface: #FDF4F0;
   --status-doing-border: rgba(217, 132, 107, 0.28);
 
   --status-done: #679780;
+  --status-done-ink: #3E6B55;
   --status-done-soft: rgba(103, 151, 128, 0.15);
   --status-done-surface: #F1F7F4;
   --status-done-border: rgba(103, 151, 128, 0.25);
 
   /* Semantic status */
   --danger: #D16B6B;
+  --danger-strong: #B44848;
+  --danger-ink: #A53F3F;
   --danger-soft: rgba(209, 107, 107, 0.14);
   --success: #679780;
+  --success-ink: #3E6B55;
   --success-soft: rgba(103, 151, 128, 0.15);
   --warning: #CFA04B;
+  --warning-ink: #8A6218;
   --warning-soft: rgba(207, 160, 75, 0.16);
 
   /* Airy pastel elevation shadows */
@@ -117,40 +131,54 @@
 
   /* Luminous Daol Pastels for dark canvas */
   --accent-terracotta: #ECA089;
+  --accent-terracotta-strong: #ECA089;
+  --accent-terracotta-ink: #F2B19D;
   --accent-terracotta-soft: rgba(236, 160, 137, 0.18);
   --accent-amber: #E5BA69;
+  --accent-amber-ink: #ECD08E;
   --accent-amber-soft: rgba(229, 186, 105, 0.18);
   --accent-forest: #88BBA1;
+  --accent-forest-ink: #A0CCB5;
   --accent-forest-soft: rgba(136, 187, 161, 0.18);
   --accent-ink-blue: #92B6D8;
+  --accent-ink-blue-ink: #ABC8E4;
   --accent-ink-blue-soft: rgba(146, 182, 216, 0.18);
   --accent-lavender: #BAA7D4;
+  --accent-lavender-ink: #CCBCE0;
   --accent-lavender-soft: rgba(186, 167, 212, 0.18);
   --accent-blush: #E4A3B0;
+  --accent-blush-ink: #EDBBC5;
   --accent-blush-soft: rgba(228, 163, 176, 0.18);
 
   /* Three-Column Kanban Status Palette (Dark) */
   --status-todo: #92B6D8;
+  --status-todo-ink: #ABC8E4;
   --status-todo-soft: rgba(146, 182, 216, 0.18);
   --status-todo-surface: rgba(146, 182, 216, 0.075);
   --status-todo-border: rgba(146, 182, 216, 0.22);
 
   --status-doing: #ECA089;
+  --status-doing-ink: #F2B19D;
   --status-doing-soft: rgba(236, 160, 137, 0.19);
   --status-doing-surface: rgba(236, 160, 137, 0.08);
   --status-doing-border: rgba(236, 160, 137, 0.25);
 
   --status-done: #88BBA1;
+  --status-done-ink: #A0CCB5;
   --status-done-soft: rgba(136, 187, 161, 0.18);
   --status-done-surface: rgba(136, 187, 161, 0.075);
   --status-done-border: rgba(136, 187, 161, 0.23);
 
   /* Semantic status */
   --danger: #E88686;
+  --danger-strong: #E88686;
+  --danger-ink: #F2A3A3;
   --danger-soft: rgba(232, 134, 134, 0.18);
   --success: #88BBA1;
+  --success-ink: #A0CCB5;
   --success-soft: rgba(136, 187, 161, 0.18);
   --warning: #E5BA69;
+  --warning-ink: #ECD08E;
   --warning-soft: rgba(229, 186, 105, 0.18);
 
   /* Soft night-studio shadows */
