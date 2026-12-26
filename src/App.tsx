@@ -1,18 +1,22 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   NotebookBackupV1,
   QuickView,
   TodoDraft,
   TodoFilterState,
   TodoItem,
+  TodoStatus,
+  ViewMode,
 } from './types/todo';
 import { useTheme } from './hooks/useTheme';
 import { useTodos } from './hooks/useTodos';
+import { loadViewMode, saveViewMode } from './utils/storage';
 import { computeTodoStats, filterAndSortTodos } from './utils/todoFilters';
 import { NotebookHeader } from './components/NotebookHeader';
 import { Sidebar } from './components/Sidebar';
 import { QuickAddBar } from './components/QuickAddBar';
 import { FilterToolbar } from './components/FilterToolbar';
+import { KanbanBoard } from './components/KanbanBoard';
 import { TodoList } from './components/TodoList';
 import { TodoEditModal } from './components/TodoEditModal';
 import { BatchActionBar } from './components/BatchActionBar';
@@ -36,11 +40,13 @@ export function App() {
     undoSnapshot,
     addTodo,
     updateTodo,
+    setTodoStatus,
     toggleTodo,
     deleteTodo,
     reorderVisibleTodos,
+    moveTodoStatusAndOrder,
     clearCompleted,
-    batchSetCompleted,
+    batchSetStatus,
     batchDelete,
     addTag,
     deleteTag,
@@ -50,10 +56,15 @@ export function App() {
   } = useTodos();
 
   const [filter, setFilter] = useState<TodoFilterState>(INITIAL_FILTER);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => loadViewMode());
   const [editingTodo, setEditingTodo] = useState<TodoItem | null>(null);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    saveViewMode(viewMode);
+  }, [viewMode]);
 
   const stats = useMemo(() => computeTodoStats(todos), [todos]);
 
@@ -132,19 +143,15 @@ export function App() {
     });
   }, [visibleTodos]);
 
-  const handleBatchMarkCompleted = useCallback(() => {
-    const ids = Array.from(selectedIds);
-    if (ids.length === 0) return;
-    batchSetCompleted(ids, true);
-    setSelectedIds(new Set());
-  }, [selectedIds, batchSetCompleted]);
-
-  const handleBatchMarkActive = useCallback(() => {
-    const ids = Array.from(selectedIds);
-    if (ids.length === 0) return;
-    batchSetCompleted(ids, false);
-    setSelectedIds(new Set());
-  }, [selectedIds, batchSetCompleted]);
+  const handleBatchSetStatus = useCallback(
+    (status: TodoStatus) => {
+      const ids = Array.from(selectedIds);
+      if (ids.length === 0) return;
+      batchSetStatus(ids, status);
+      setSelectedIds(new Set());
+    },
+    [selectedIds, batchSetStatus],
+  );
 
   const handleBatchDelete = useCallback(() => {
     const ids = Array.from(selectedIds);
@@ -190,7 +197,7 @@ export function App() {
 
   return (
     <div className="app-desk">
-      <div className="notebook-shell">
+      <div className={`notebook-shell ${viewMode === 'board' ? 'is-board-view' : ''}`}>
         <NotebookHeader
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -218,27 +225,49 @@ export function App() {
 
             <FilterToolbar
               filter={filter}
+              viewMode={viewMode}
               isBatchMode={isBatchMode}
               completedCount={stats.completed}
               onUpdateFilter={updateFilter}
+              onChangeViewMode={setViewMode}
               onToggleBatchMode={handleToggleBatchMode}
               onClearCompleted={clearCompleted}
             />
 
-            <TodoList
-              todos={visibleTodos}
-              tags={tags}
-              sortMode={filter.sortMode}
-              isBatchMode={isBatchMode}
-              selectedIds={selectedIds}
-              hasActiveFilters={hasActiveFilters}
-              onToggleSelect={handleToggleSelect}
-              onToggleComplete={toggleTodo}
-              onEdit={setEditingTodo}
-              onDelete={deleteTodo}
-              onReorder={reorderVisibleTodos}
-              onResetFilters={handleResetFilters}
-            />
+            {viewMode === 'board' ? (
+              <KanbanBoard
+                todos={visibleTodos}
+                tags={tags}
+                sortMode={filter.sortMode}
+                statusFilter={filter.status}
+                isBatchMode={isBatchMode}
+                selectedIds={selectedIds}
+                hasActiveFilters={hasActiveFilters}
+                onToggleSelect={handleToggleSelect}
+                onToggleComplete={toggleTodo}
+                onChangeStatus={setTodoStatus}
+                onEdit={setEditingTodo}
+                onDelete={deleteTodo}
+                onMoveStatusAndOrder={moveTodoStatusAndOrder}
+                onResetFilters={handleResetFilters}
+              />
+            ) : (
+              <TodoList
+                todos={visibleTodos}
+                tags={tags}
+                sortMode={filter.sortMode}
+                isBatchMode={isBatchMode}
+                selectedIds={selectedIds}
+                hasActiveFilters={hasActiveFilters}
+                onToggleSelect={handleToggleSelect}
+                onToggleComplete={toggleTodo}
+                onChangeStatus={setTodoStatus}
+                onEdit={setEditingTodo}
+                onDelete={deleteTodo}
+                onReorder={reorderVisibleTodos}
+                onResetFilters={handleResetFilters}
+              />
+            )}
           </main>
         </div>
       </div>
@@ -248,8 +277,7 @@ export function App() {
           selectedCount={visibleSelectedCount}
           totalVisibleCount={visibleTodos.length}
           onSelectAll={handleSelectAllVisible}
-          onMarkCompleted={handleBatchMarkCompleted}
-          onMarkActive={handleBatchMarkActive}
+          onSetStatus={handleBatchSetStatus}
           onBatchDelete={handleBatchDelete}
           onExitBatchMode={handleToggleBatchMode}
         />

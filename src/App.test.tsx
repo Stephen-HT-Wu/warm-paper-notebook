@@ -12,24 +12,32 @@ describe('Warm Notebook Todo App integration tests', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it('renders initial sample todos, default tags, and accurate stats', () => {
+  it('renders Kanban board (To Do / Doing / Done) by default with sample todos, default tags, and accurate stats', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: '暖紙手帳' })).toBeInTheDocument();
 
-    // 3 seeded sample todos
-    expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
-    expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
-    expect(screen.getByText('閱讀設計文章並記錄三個靈感片段')).toBeInTheDocument();
+    // Three Kanban columns rendered
+    const board = screen.getByRole('region', { name: '三欄看板檢視' });
+    expect(within(board).getByRole('heading', { name: 'To Do' })).toBeInTheDocument();
+    expect(within(board).getByRole('heading', { name: 'Doing' })).toBeInTheDocument();
+    expect(within(board).getByRole('heading', { name: 'Done' })).toBeInTheDocument();
+
+    // 3 seeded sample todos distributed across Doing (1) and To Do (2)
+    const doingCol = within(board).getByRole('list', { name: 'Doing 清單' });
+    const todoCol = within(board).getByRole('list', { name: 'To Do 清單' });
+    expect(within(doingCol).getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
+    expect(within(todoCol).getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
+    expect(within(todoCol).getByText('閱讀設計文章並記錄三個靈感片段')).toBeInTheDocument();
 
     // Progress header and sidebar stats
     expect(screen.getByText('完成進度 0/3')).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
 
     const summary = screen.getByLabelText('記事摘要');
-    expect(within(summary).getByText('總計').previousElementSibling).toHaveTextContent('3');
-    expect(within(summary).getByText('未完成').previousElementSibling).toHaveTextContent('3');
-    expect(within(summary).getByText('已完成').previousElementSibling).toHaveTextContent('0');
+    expect(within(summary).getByText('To Do').previousElementSibling).toHaveTextContent('2');
+    expect(within(summary).getByText('Doing').previousElementSibling).toHaveTextContent('1');
+    expect(within(summary).getByText('Done').previousElementSibling).toHaveTextContent('0');
 
     // Default 4 tags in sidebar
     const tagList = screen.getByRole('list', { name: '標籤篩選列表' });
@@ -39,13 +47,17 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(within(tagList).getByText('靈感')).toBeInTheDocument();
   });
 
-  it('adds a new todo with priority, due date, tags, and notes', async () => {
+  it('adds a new todo with status, priority, due date, tags, and notes', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     const form = screen.getByRole('form', { name: '新增待辦事項' });
     const titleInput = within(form).getByLabelText('新增待辦標題');
     await user.type(titleInput, '寄出週報與確認設計稿');
+
+    // Select Doing status
+    const statusGroup = within(form).getByRole('group', { name: '新待辦狀態' });
+    await user.click(within(statusGroup).getByRole('button', { name: 'Doing' }));
 
     // Select high priority
     const priorityGroup = within(form).getByRole('group', { name: '新待辦優先級' });
@@ -66,8 +78,9 @@ describe('Warm Notebook Todo App integration tests', () => {
     // Submit
     await user.click(within(form).getByRole('button', { name: '新增' }));
 
-    // Verify rendered card
-    const newTitle = screen.getByText('寄出週報與確認設計稿');
+    // Verify rendered card inside Doing column
+    const doingCol = screen.getByRole('list', { name: 'Doing 清單' });
+    const newTitle = within(doingCol).getByText('寄出週報與確認設計稿');
     const card = newTitle.closest('li');
     expect(card).not.toBeNull();
     expect(within(card!).getByText('附上最新版手帳色票連結')).toBeInTheDocument();
@@ -81,7 +94,7 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(titleInput).toHaveValue('');
   });
 
-  it('edits an existing todo via the edit modal', async () => {
+  it('edits an existing todo including status via the edit modal', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -94,7 +107,10 @@ describe('Warm Notebook Todo App integration tests', () => {
 
     const notesInput = within(dialog).getByLabelText('備註');
     await user.clear(notesInput);
-    await user.type(notesInput, '記得挑選森林綠和赤陶紅款式');
+    await user.type(notesInput, '記得挑選鼠尾草綠和暖杏珊瑚款式');
+
+    const statusGroup = within(dialog).getByRole('group', { name: '編輯狀態' });
+    await user.click(within(statusGroup).getByRole('button', { name: 'Doing' }));
 
     const priorityGroup = within(dialog).getByRole('group', { name: '編輯優先級' });
     await user.click(within(priorityGroup).getByRole('button', { name: '高' }));
@@ -109,41 +125,56 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(screen.queryByRole('dialog', { name: '編輯記事' })).not.toBeInTheDocument();
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
 
-    const updatedCard = screen.getByText('購買中焙咖啡豆與紙膠帶').closest('li');
+    const doingCol = screen.getByRole('list', { name: 'Doing 清單' });
+    const updatedCard = within(doingCol).getByText('購買中焙咖啡豆與紙膠帶').closest('li');
     expect(updatedCard).not.toBeNull();
-    expect(within(updatedCard!).getByText('記得挑選森林綠和赤陶紅款式')).toBeInTheDocument();
+    expect(within(updatedCard!).getByText('記得挑選鼠尾草綠和暖杏珊瑚款式')).toBeInTheDocument();
     expect(within(updatedCard!).getByText('高優先')).toBeInTheDocument();
     expect(within(updatedCard!).getByText('明天到期')).toBeInTheDocument();
     expect(within(updatedCard!).getByText('靈感')).toBeInTheDocument();
   });
 
-  it('toggles completion and filters by status tabs (all / active / completed)', async () => {
+  it('switches card statuses across To Do / Doing / Done, toggles board/list view, and filters by status tabs', async () => {
     const user = userEvent.setup();
     render(<App />);
 
+    // Move a todo card to Doing via inline card status switcher
+    const switcher = screen.getByRole('group', {
+      name: '變更「補充手沖咖啡豆與書桌便利貼」狀態',
+    });
+    await user.click(within(switcher).getByRole('button', { name: 'Doing' }));
+
+    const doingCol = screen.getByRole('list', { name: 'Doing 清單' });
+    expect(within(doingCol).getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
+
+    // Toggle completion via checkbox (moves to Done)
     const completeBtn = screen.getByRole('checkbox', {
       name: '標記「整理本週專案重點與待討論筆記」為已完成',
     });
     await user.click(completeBtn);
 
+    const doneCol = screen.getByRole('list', { name: 'Done 清單' });
+    expect(within(doneCol).getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.getByText('完成進度 1/3')).toBeInTheDocument();
     expect(screen.getByText('33%')).toBeInTheDocument();
 
-    const statusTabs = screen.getByRole('tablist', { name: '完成狀態篩選' });
+    // Switch to List view and verify persistence
+    const viewToggle = screen.getByRole('group', { name: '檢視模式切換' });
+    await user.click(within(viewToggle).getByRole('button', { name: '清單' }));
+    expect(screen.getByRole('list', { name: '待辦事項列表' })).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEYS.VIEW_MODE)).toBe('list');
 
-    // Filter: active
-    await user.click(within(statusTabs).getByRole('tab', { name: '未完成' }));
-    expect(screen.queryByText('整理本週專案重點與待討論筆記')).not.toBeInTheDocument();
+    // Filter by status tabs (To Do / Doing / Done / 全部)
+    const statusTabs = screen.getByRole('tablist', { name: '狀態篩選' });
+
+    await user.click(within(statusTabs).getByRole('tab', { name: 'Doing' }));
     expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
-    expect(screen.getByText('閱讀設計文章並記錄三個靈感片段')).toBeInTheDocument();
+    expect(screen.queryByText('整理本週專案重點與待討論筆記')).not.toBeInTheDocument();
 
-    // Filter: completed
-    await user.click(within(statusTabs).getByRole('tab', { name: '已完成' }));
+    await user.click(within(statusTabs).getByRole('tab', { name: 'Done' }));
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
-    expect(screen.queryByText('閱讀設計文章並記錄三個靈感片段')).not.toBeInTheDocument();
 
-    // Filter: all
     await user.click(within(statusTabs).getByRole('tab', { name: '全部' }));
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
     expect(screen.getByText('補充手沖咖啡豆與書桌便利貼')).toBeInTheDocument();
@@ -186,7 +217,7 @@ describe('Warm Notebook Todo App integration tests', () => {
     // Open add tag form in sidebar
     await user.click(screen.getByRole('button', { name: '新增標籤' }));
     await user.type(screen.getByLabelText('新標籤名稱'), '旅行');
-    await user.click(screen.getByRole('radio', { name: '乾燥玫瑰' }));
+    await user.click(screen.getByRole('radio', { name: '蜜桃玫瑰' }));
     await user.click(screen.getByRole('button', { name: '建立標籤' }));
 
     const tagList = screen.getByRole('list', { name: '標籤篩選列表' });
@@ -194,14 +225,14 @@ describe('Warm Notebook Todo App integration tests', () => {
 
     // Add a todo with the new tag
     const form = screen.getByRole('form', { name: '新增待辦事項' });
-    await user.type(within(form).getByLabelText('新增待辦標題'), '整理京都賞楓行程');
+    await user.type(within(form).getByLabelText('新增待辦標題'), '整理首爾畫室探訪行程');
     const tagsGroup = within(form).getByRole('group', { name: '選擇新待辦標籤' });
     await user.click(within(tagsGroup).getByRole('button', { name: '旅行' }));
     await user.click(within(form).getByRole('button', { name: '新增' }));
 
     // Filter by custom tag in sidebar
     await user.click(within(tagList).getByRole('button', { name: /^旅行/ }));
-    expect(screen.getByText('整理京都賞楓行程')).toBeInTheDocument();
+    expect(screen.getByText('整理首爾畫室探訪行程')).toBeInTheDocument();
     expect(screen.queryByText('整理本週專案重點與待討論筆記')).not.toBeInTheDocument();
     expect(screen.queryByText('補充手沖咖啡豆與書桌便利貼')).not.toBeInTheDocument();
 
@@ -238,7 +269,7 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(screen.getByText('完成進度 1/3')).toBeInTheDocument();
   });
 
-  it('supports batch select mode for batch completion and batch deletion with undo', async () => {
+  it('supports batch select mode for batch status updates and batch deletion with undo', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -266,26 +297,29 @@ describe('Warm Notebook Todo App integration tests', () => {
     expect(screen.queryByRole('region', { name: '批次操作工具列' })).not.toBeInTheDocument();
     expect(screen.getByText('完成進度 0/0')).toBeInTheDocument();
 
+    // Empty state cat illustration appears
+    expect(screen.getByText('今天的畫室還很安靜')).toBeInTheDocument();
+
     // Undo batch delete restores all 3 items
     await user.click(screen.getByRole('button', { name: '復原' }));
     expect(screen.getByText('完成進度 2/3')).toBeInTheDocument();
     expect(screen.getByText('整理本週專案重點與待討論筆記')).toBeInTheDocument();
   });
 
-  it('switches between light (Daylight Paper) and dark (Night Desk) themes and persists selection', async () => {
+  it('switches between light (奶油畫室) and dark (星夜畫室) themes and persists selection', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(window.localStorage.getItem(STORAGE_KEYS.THEME)).toBe('light');
 
-    const toDarkBtn = screen.getByRole('button', { name: '切換至深夜書桌主題' });
+    const toDarkBtn = screen.getByRole('button', { name: '切換至星夜畫室主題' });
     await user.click(toDarkBtn);
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(window.localStorage.getItem(STORAGE_KEYS.THEME)).toBe('dark');
 
-    const toLightBtn = screen.getByRole('button', { name: '切換至日光紙本主題' });
+    const toLightBtn = screen.getByRole('button', { name: '切換至奶油畫室主題' });
     await user.click(toLightBtn);
 
     expect(document.documentElement.dataset.theme).toBe('light');
@@ -318,14 +352,13 @@ describe('Warm Notebook Todo App integration tests', () => {
       version: 1,
       exportedAt: new Date().toISOString(),
       theme: 'dark',
-      tags: [
-        { id: 'tag-imported', name: '手作', color: 'blush' },
-      ],
+      tags: [{ id: 'tag-imported', name: '手作', color: 'blush' }],
       todos: [
         {
           id: 'imported-todo-1',
           title: '整理水彩手帳貼紙收藏',
           notes: '按季節分類收納',
+          status: 'doing',
           completed: false,
           priority: 'high',
           dueDate: today,
@@ -338,6 +371,7 @@ describe('Warm Notebook Todo App integration tests', () => {
           id: 'imported-todo-2',
           title: '寫一張明信片寄給老朋友',
           notes: '',
+          status: 'done',
           completed: true,
           priority: 'low',
           dueDate: tomorrow,

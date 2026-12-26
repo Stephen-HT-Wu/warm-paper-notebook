@@ -1,10 +1,19 @@
-import type { Priority, TagColorKey, TagDefinition, ThemeMode, TodoItem } from '../types/todo';
+import type {
+  Priority,
+  TagColorKey,
+  TagDefinition,
+  ThemeMode,
+  TodoItem,
+  TodoStatus,
+  ViewMode,
+} from '../types/todo';
 import { getRelativeDateString, getTodayDateString, isValidDateString } from './date';
 
 export const STORAGE_KEYS = {
   ITEMS: 'notebook-todo-items',
   TAGS: 'notebook-todo-tags',
   THEME: 'notebook-todo-theme',
+  VIEW_MODE: 'notebook-todo-view-mode',
   INITIALIZED: 'notebook-todo-initialized',
 } as const;
 
@@ -16,6 +25,7 @@ export const DEFAULT_TAGS: TagDefinition[] = [
 ];
 
 const VALID_PRIORITIES = new Set<Priority>(['high', 'medium', 'low']);
+const VALID_STATUSES = new Set<TodoStatus>(['todo', 'doing', 'done']);
 const VALID_TAG_COLORS = new Set<TagColorKey>([
   'terracotta',
   'amber',
@@ -24,6 +34,13 @@ const VALID_TAG_COLORS = new Set<TagColorKey>([
   'lavender',
   'blush',
 ]);
+
+export function resolveTodoStatus(rawStatus: unknown, rawCompleted: unknown): TodoStatus {
+  if (typeof rawStatus === 'string' && VALID_STATUSES.has(rawStatus as TodoStatus)) {
+    return rawStatus as TodoStatus;
+  }
+  return Boolean(rawCompleted) ? 'done' : 'todo';
+}
 
 export function createSeedTodos(now: Date = new Date()): TodoItem[] {
   const timestamp = now.toISOString();
@@ -36,6 +53,7 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
       id: 'seed-todo-1',
       title: '整理本週專案重點與待討論筆記',
       notes: '把關鍵進度與需要確認的細節寫下來，讓今天的節奏更從容。',
+      status: 'doing',
       completed: false,
       priority: 'high',
       dueDate: today,
@@ -47,7 +65,8 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
     {
       id: 'seed-todo-2',
       title: '補充手沖咖啡豆與書桌便利貼',
-      notes: '順路逛逛文具店，挑一捲溫暖色系的紙膠帶。',
+      notes: '順路逛逛文具店，挑一捲柔和色系的紙膠帶。',
+      status: 'todo',
       completed: false,
       priority: 'medium',
       dueDate: yesterday,
@@ -59,7 +78,8 @@ export function createSeedTodos(now: Date = new Date()): TodoItem[] {
     {
       id: 'seed-todo-3',
       title: '閱讀設計文章並記錄三個靈感片段',
-      notes: '把喜歡的字體搭配與紙本排版細節收進靈感清單。',
+      notes: '把喜歡的字體搭配與插畫配色細節收進靈感清單。',
+      status: 'todo',
       completed: false,
       priority: 'low',
       dueDate: inTwoDays,
@@ -172,6 +192,8 @@ function sanitizeTodos(raw: unknown): TodoItem[] | null {
         ? (candidate.priority as Priority)
         : 'medium';
 
+    const status = resolveTodoStatus(candidate.status, candidate.completed);
+
     const dueDate =
       typeof candidate.dueDate === 'string' && isValidDateString(candidate.dueDate)
         ? candidate.dueDate
@@ -201,7 +223,8 @@ function sanitizeTodos(raw: unknown): TodoItem[] | null {
       id: candidate.id,
       title: candidate.title.trim(),
       notes: typeof candidate.notes === 'string' ? candidate.notes : '',
-      completed: Boolean(candidate.completed),
+      status,
+      completed: status === 'done',
       priority,
       dueDate,
       tags,
@@ -278,4 +301,16 @@ export function loadTheme(): ThemeMode {
 
 export function saveTheme(theme: ThemeMode): boolean {
   return safeSetItem(STORAGE_KEYS.THEME, theme);
+}
+
+export function loadViewMode(): ViewMode {
+  const stored = safeGetItem(STORAGE_KEYS.VIEW_MODE);
+  if (stored === 'board' || stored === 'list') {
+    return stored;
+  }
+  return 'board';
+}
+
+export function saveViewMode(mode: ViewMode): boolean {
+  return safeSetItem(STORAGE_KEYS.VIEW_MODE, mode);
 }

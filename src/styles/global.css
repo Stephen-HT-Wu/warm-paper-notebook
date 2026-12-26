@@ -14,15 +14,17 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   line-height: 1.6;
   color: var(--text-primary);
   background-color: var(--bg-desk);
   background-image:
     radial-gradient(var(--paper-dot) 1px, transparent 1px),
-    radial-gradient(circle at 18% 12%, rgba(200, 90, 50, 0.045), transparent 46%),
-    radial-gradient(circle at 84% 88%, rgba(63, 110, 88, 0.045), transparent 50%);
-  background-size: 22px 22px, 100% 100%, 100% 100%;
+    radial-gradient(circle at 12% 14%, rgba(217, 132, 107, 0.085), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(107, 142, 173, 0.085), transparent 46%),
+    radial-gradient(circle at 78% 88%, rgba(103, 151, 128, 0.08), transparent 48%),
+    radial-gradient(circle at 16% 85%, rgba(152, 131, 181, 0.07), transparent 44%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

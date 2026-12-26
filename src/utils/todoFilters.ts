@@ -1,8 +1,16 @@
-import type { Priority, TagDefinition, TodoFilterState, TodoItem } from '../types/todo';
+import type {
+  Priority,
+  TagDefinition,
+  TodoFilterState,
+  TodoItem,
+  TodoStatus,
+} from '../types/todo';
 import { getTodayDateString } from './date';
 
 export interface TodoStats {
   total: number;
+  todoCount: number;
+  doingCount: number;
   active: number;
   completed: number;
   todayCount: number;
@@ -48,15 +56,12 @@ export function filterAndSortTodos(
         return false;
       }
     } else if (filter.quickView === 'overdue') {
-      if (todo.completed || todo.dueDate === null || todo.dueDate >= today) {
+      if (todo.status === 'done' || todo.dueDate === null || todo.dueDate >= today) {
         return false;
       }
     }
 
-    if (filter.status === 'active' && todo.completed) {
-      return false;
-    }
-    if (filter.status === 'completed' && !todo.completed) {
+    if (filter.status !== 'all' && todo.status !== filter.status) {
       return false;
     }
 
@@ -180,20 +185,92 @@ export function reorderTodos(
     .sort((a, b) => a.order - b.order);
 }
 
+/**
+ * Moves a todo into targetStatus (for Kanban cross-column drag or drop onto a column)
+ * and optionally positions it at overId's slot. Normalizes order indices 0..n-1.
+ */
+export function moveTodoToStatus(
+  allTodos: TodoItem[],
+  activeId: string,
+  targetStatus: TodoStatus,
+  overId?: string,
+  updatedAt: string = new Date().toISOString(),
+): TodoItem[] {
+  const sorted = [...allTodos].sort((a, b) => a.order - b.order);
+  const activeIndex = sorted.findIndex((t) => t.id === activeId);
+  if (activeIndex === -1) {
+    return sorted;
+  }
+
+  const activeTodo = sorted[activeIndex];
+  const updatedActive: TodoItem = {
+    ...activeTodo,
+    status: targetStatus,
+    completed: targetStatus === 'done',
+    updatedAt: activeTodo.status !== targetStatus ? updatedAt : activeTodo.updatedAt,
+  };
+
+  // Same status and same card -> no-op
+  if (activeTodo.status === targetStatus && (!overId || overId === activeId)) {
+    return sorted;
+  }
+
+  const withoutActive = sorted.filter((t) => t.id !== activeId);
+
+  if (overId && overId !== activeId) {
+    const targetIndex = withoutActive.findIndex((t) => t.id === overId);
+    if (targetIndex !== -1) {
+      // If moving downward within the same list, insert after targetIndex
+      const insertAt =
+        activeTodo.status === targetStatus && activeIndex <= targetIndex
+          ? targetIndex + 1
+          : targetIndex;
+      withoutActive.splice(insertAt, 0, updatedActive);
+      return withoutActive.map((todo, idx) => ({ ...todo, order: idx }));
+    }
+  }
+
+  // Dropping onto column container: append after last item of targetStatus (or end)
+  let lastOfStatusIndex = -1;
+  for (let i = 0; i < withoutActive.length; i += 1) {
+    if (withoutActive[i].status === targetStatus) {
+      lastOfStatusIndex = i;
+    }
+  }
+
+  if (lastOfStatusIndex !== -1) {
+    withoutActive.splice(lastOfStatusIndex + 1, 0, updatedActive);
+  } else {
+    withoutActive.push(updatedActive);
+  }
+
+  return withoutActive.map((todo, idx) => ({ ...todo, order: idx }));
+}
+
 export function computeTodoStats(
   todos: TodoItem[],
   today: string = getTodayDateString(),
 ): TodoStats {
   const total = todos.length;
+  let todoCount = 0;
+  let doingCount = 0;
   let completed = 0;
   let todayCount = 0;
   let overdueCount = 0;
 
   for (const todo of todos) {
-    if (todo.completed) {
+    if (todo.status === 'done') {
       completed += 1;
-    } else if (todo.dueDate !== null && todo.dueDate < today) {
-      overdueCount += 1;
+    } else {
+      if (todo.status === 'doing') {
+        doingCount += 1;
+      } else {
+        todoCount += 1;
+      }
+
+      if (todo.dueDate !== null && todo.dueDate < today) {
+        overdueCount += 1;
+      }
     }
 
     if (todo.dueDate === today) {
@@ -201,11 +278,13 @@ export function computeTodoStats(
     }
   }
 
-  const active = total - completed;
+  const active = todoCount + doingCount;
   const completionRate = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   return {
     total,
+    todoCount,
+    doingCount,
     active,
     completed,
     todayCount,

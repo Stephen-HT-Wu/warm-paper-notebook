@@ -1,11 +1,11 @@
-import { CheckCheck, CheckSquare, Circle, Trash2, X } from 'lucide-react';
+import { CheckCheck, CheckSquare, Circle, Play, Trash2, X } from 'lucide-react';
+import type { TodoStatus } from '../types/todo';
 
 interface BatchActionBarProps {
   selectedCount: number;
   totalVisibleCount: number;
   onSelectAll: () => void;
-  onMarkCompleted: () => void;
-  onMarkActive: () => void;
+  onSetStatus: (status: TodoStatus) => void;
   onBatchDelete: () => void;
   onExitBatchMode: () => void;
 }
@@ -14,8 +14,7 @@ export function BatchActionBar({
   selectedCount,
   totalVisibleCount,
   onSelectAll,
-  onMarkCompleted,
-  onMarkActive,
+  onSetStatus,
   onBatchDelete,
   onExitBatchMode,
 }: BatchActionBarProps) {
@@ -40,21 +39,31 @@ export function BatchActionBar({
         <button
           type="button"
           className="btn btn-sm"
-          onClick={onMarkCompleted}
+          onClick={() => onSetStatus('todo')}
           disabled={!hasSelection}
         >
-          <CheckCheck size={14} aria-hidden="true" />
-          <span>標記完成</span>
+          <Circle size={14} aria-hidden="true" />
+          <span>移至 To Do</span>
         </button>
 
         <button
           type="button"
           className="btn btn-sm"
-          onClick={onMarkActive}
+          onClick={() => onSetStatus('doing')}
           disabled={!hasSelection}
         >
-          <Circle size={14} aria-hidden="true" />
-          <span>取消完成</span>
+          <Play size={14} aria-hidden="true" />
+          <span>移至 Doing</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => onSetStatus('done')}
+          disabled={!hasSelection}
+        >
+          <CheckCheck size={14} aria-hidden="true" />
+          <span>標記完成</span>
         </button>
 
         <button

@@ -1,26 +1,45 @@
-import { CheckSquare, Info, Search, Trash2, X } from 'lucide-react';
-import type { Priority, SortMode, StatusFilter, TodoFilterState } from '../types/todo';
+import {
+  CheckSquare,
+  Columns3,
+  Info,
+  List,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type {
+  Priority,
+  SortMode,
+  StatusFilter,
+  TodoFilterState,
+  ViewMode,
+} from '../types/todo';
 
 interface FilterToolbarProps {
   filter: TodoFilterState;
+  viewMode: ViewMode;
   isBatchMode: boolean;
   completedCount: number;
   onUpdateFilter: (patch: Partial<TodoFilterState>) => void;
+  onChangeViewMode: (mode: ViewMode) => void;
   onToggleBatchMode: () => void;
   onClearCompleted: () => void;
 }
 
 const STATUS_TABS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: '全部' },
-  { value: 'active', label: '未完成' },
-  { value: 'completed', label: '已完成' },
+  { value: 'todo', label: 'To Do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
 ];
 
 export function FilterToolbar({
   filter,
+  viewMode,
   isBatchMode,
   completedCount,
   onUpdateFilter,
+  onChangeViewMode,
   onToggleBatchMode,
   onClearCompleted,
 }: FilterToolbarProps) {
@@ -48,11 +67,32 @@ export function FilterToolbar({
             </button>
           )}
         </div>
+
+        <div className="segmented-tabs view-mode-tabs" role="group" aria-label="檢視模式切換">
+          <button
+            type="button"
+            className={`segmented-tab view-mode-btn ${viewMode === 'board' ? 'is-active' : ''}`}
+            aria-pressed={viewMode === 'board'}
+            onClick={() => onChangeViewMode('board')}
+          >
+            <Columns3 size={14} aria-hidden="true" />
+            <span>看板</span>
+          </button>
+          <button
+            type="button"
+            className={`segmented-tab view-mode-btn ${viewMode === 'list' ? 'is-active' : ''}`}
+            aria-pressed={viewMode === 'list'}
+            onClick={() => onChangeViewMode('list')}
+          >
+            <List size={14} aria-hidden="true" />
+            <span>清單</span>
+          </button>
+        </div>
       </div>
 
       <div className="filter-controls-row">
         <div className="filter-left-controls">
-          <div className="segmented-tabs" role="tablist" aria-label="完成狀態篩選">
+          <div className="segmented-tabs" role="tablist" aria-label="狀態篩選">
             {STATUS_TABS.map((tab) => {
               const isActive = filter.status === tab.value;
               return (
@@ -61,7 +101,7 @@ export function FilterToolbar({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  className={`segmented-tab ${isActive ? 'is-active' : ''}`}
+                  className={`segmented-tab is-tab-${tab.value} ${isActive ? 'is-active' : ''}`}
                   onClick={() => onUpdateFilter({ status: tab.value })}
                 >
                   {tab.label}
@@ -125,7 +165,7 @@ export function FilterToolbar({
       {filter.sortMode !== 'manual' && (
         <div className="sort-hint-pill" role="status">
           <Info size={13} aria-hidden="true" />
-          <span>切換回手動排序即可拖曳調整順序</span>
+          <span>切換回手動排序即可拖曳卡片調整順序或跨欄移動</span>
         </div>
       )}
     </section>

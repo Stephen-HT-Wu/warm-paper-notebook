@@ -13,8 +13,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { BookOpen, SearchX } from 'lucide-react';
-import type { SortMode, TagDefinition, TodoItem } from '../types/todo';
+import type { SortMode, TagDefinition, TodoItem, TodoStatus } from '../types/todo';
+import emptyCatIllustration from '../assets/korean-empty-cat.jpg';
 import { TodoItemCard } from './TodoItemCard';
 
 interface TodoListProps {
@@ -26,6 +26,7 @@ interface TodoListProps {
   hasActiveFilters: boolean;
   onToggleSelect: (id: string) => void;
   onToggleComplete: (id: string) => void;
+  onChangeStatus: (id: string, status: TodoStatus) => void;
   onEdit: (todo: TodoItem) => void;
   onDelete: (id: string) => void;
   onReorder: (visibleIds: string[], activeId: string, overId: string) => void;
@@ -41,6 +42,7 @@ export function TodoList({
   hasActiveFilters,
   onToggleSelect,
   onToggleComplete,
+  onChangeStatus,
   onEdit,
   onDelete,
   onReorder,
@@ -77,11 +79,15 @@ export function TodoList({
   if (todos.length === 0) {
     return (
       <div className="empty-state" role="status">
-        <div className="empty-state-icon" aria-hidden="true">
-          {hasActiveFilters ? <SearchX size={24} /> : <BookOpen size={24} />}
+        <div className="empty-state-illustration-frame">
+          <img
+            src={emptyCatIllustration}
+            alt="在柔霧粉彩手帳旁安靜小憩的奶油貓插畫"
+            className="empty-state-illustration"
+          />
         </div>
         <h3 className="empty-state-title">
-          {hasActiveFilters ? '沒有符合條件的記事' : '這一頁還是空白的'}
+          {hasActiveFilters ? '沒有符合條件的記事' : '今天的畫室還很安靜'}
         </h3>
         <p className="empty-state-desc">
           {hasActiveFilters
@@ -113,8 +119,10 @@ export function TodoList({
               canDrag={canDrag}
               isBatchMode={isBatchMode}
               isSelected={selectedIds.has(todo.id)}
+              layout="list"
               onToggleSelect={onToggleSelect}
               onToggleComplete={onToggleComplete}
+              onChangeStatus={onChangeStatus}
               onEdit={onEdit}
               onDelete={onDelete}
             />

@@ -1,6 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Flag, Plus, StickyNote, Tag } from 'lucide-react';
-import type { Priority, TagDefinition, TodoDraft } from '../types/todo';
+import {
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Layers,
+  Plus,
+  StickyNote,
+  Tag,
+} from 'lucide-react';
+import type { Priority, TagDefinition, TodoDraft, TodoStatus } from '../types/todo';
 import { getRelativeDateString, getTodayDateString } from '../utils/date';
 
 interface QuickAddBarProps {
@@ -14,8 +23,15 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'low', label: '低' },
 ];
 
+const STATUSES: { value: TodoStatus; label: string }[] = [
+  { value: 'todo', label: 'To Do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+];
+
 export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
   const [title, setTitle] = useState('');
+  const [status, setStatus] = useState<TodoStatus>('todo');
   const [priority, setPriority] = useState<Priority>('medium');
   const [dueDate, setDueDate] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -39,6 +55,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
     onAddTodo({
       title: trimmed,
       notes: notes.trim(),
+      status,
       priority,
       dueDate: dueDate || null,
       tags: selectedTags,
@@ -46,6 +63,7 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
 
     setTitle('');
     setNotes('');
+    setStatus('todo');
     setPriority('medium');
     setDueDate('');
     setSelectedTags([]);
@@ -74,6 +92,28 @@ export function QuickAddBar({ tags, onAddTodo }: QuickAddBarProps) {
       </div>
 
       <div className="quick-add-options">
+        <div className="option-group">
+          <span className="option-label">
+            <Layers size={13} aria-hidden="true" />
+            狀態
+          </span>
+          <div className="pill-group" role="group" aria-label="新待辦狀態">
+            {STATUSES.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                className={`pill-btn is-status-${s.value} ${
+                  status === s.value ? 'is-active' : ''
+                }`}
+                aria-pressed={status === s.value}
+                onClick={() => setStatus(s.value)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="option-group">
           <span className="option-label">
             <Flag size={13} aria-hidden="true" />

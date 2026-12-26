@@ -16,6 +16,7 @@ const SAMPLE_TODOS: TodoItem[] = [
     id: 'todo-1',
     title: '寫週報',
     notes: '整理本週交付',
+    status: 'doing',
     completed: false,
     priority: 'high',
     dueDate: '2026-12-26',
@@ -41,6 +42,50 @@ describe('backup utils', () => {
       }
     });
 
+    it('migrates legacy v1 backups without status field using completed boolean', () => {
+      const legacyPayload = {
+        version: 1,
+        exportedAt: '2026-12-25T10:00:00.000Z',
+        theme: 'light',
+        tags: SAMPLE_TAGS,
+        todos: [
+          {
+            id: 'legacy-1',
+            title: '舊版未完成事項',
+            notes: '',
+            completed: false,
+            priority: 'medium',
+            dueDate: null,
+            tags: ['tag-work'],
+            order: 0,
+            createdAt: '2026-12-25T10:00:00.000Z',
+            updatedAt: '2026-12-25T10:00:00.000Z',
+          },
+          {
+            id: 'legacy-2',
+            title: '舊版已完成事項',
+            notes: '',
+            completed: true,
+            priority: 'low',
+            dueDate: null,
+            tags: [],
+            order: 1,
+            createdAt: '2026-12-25T10:00:00.000Z',
+            updatedAt: '2026-12-25T10:00:00.000Z',
+          },
+        ],
+      };
+
+      const result = parseAndValidateBackup(JSON.stringify(legacyPayload));
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data.todos[0].status).toBe('todo');
+        expect(result.data.todos[0].completed).toBe(false);
+        expect(result.data.todos[1].status).toBe('done');
+        expect(result.data.todos[1].completed).toBe(true);
+      }
+    });
+
     it('rejects malformed JSON and non-object payloads', () => {
       const badJson = parseAndValidateBackup('{broken');
       expect(badJson.ok).toBe(false);
@@ -52,11 +97,19 @@ describe('backup utils', () => {
       expect(empty.ok).toBe(false);
     });
 
-    it('rejects unsupported version, invalid priority, invalid dueDate, and invalid tag color', () => {
+    it('rejects unsupported version, invalid status, invalid priority, invalid dueDate, and invalid tag color', () => {
       const base = createBackupPayload(SAMPLE_TODOS, SAMPLE_TAGS, 'light');
 
       const badVersion = parseAndValidateBackup(JSON.stringify({ ...base, version: 2 }));
       expect(badVersion.ok).toBe(false);
+
+      const badStatus = parseAndValidateBackup(
+        JSON.stringify({
+          ...base,
+          todos: [{ ...SAMPLE_TODOS[0], status: 'archived' }],
+        }),
+      );
+      expect(badStatus.ok).toBe(false);
 
       const badPriority = parseAndValidateBackup(
         JSON.stringify({
@@ -122,6 +175,7 @@ describe('backup utils', () => {
             id: 'todo-2',
             title: '閱讀 TypeScript 手冊',
             notes: '',
+            status: 'todo',
             completed: false,
             priority: 'medium',
             dueDate: '2026-12-28',

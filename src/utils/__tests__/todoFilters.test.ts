@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { TagDefinition, TodoFilterState, TodoItem } from '../../types/todo';
-import { computeTodoStats, filterAndSortTodos, reorderTodos } from '../todoFilters';
+import {
+  computeTodoStats,
+  filterAndSortTodos,
+  moveTodoToStatus,
+  reorderTodos,
+} from '../todoFilters';
 
 const TAGS: TagDefinition[] = [
   { id: 'tag-work', name: '工作', color: 'inkBlue' },
@@ -11,10 +16,12 @@ const TAGS: TagDefinition[] = [
 const TODAY = '2026-12-26';
 
 function makeTodo(overrides: Partial<TodoItem> & { id: string; order: number }): TodoItem {
+  const status = overrides.status ?? (overrides.completed ? 'done' : 'todo');
   return {
     title: `Todo ${overrides.id}`,
     notes: '',
-    completed: false,
+    status,
+    completed: status === 'done',
     priority: 'medium',
     dueDate: null,
     tags: [],
@@ -39,6 +46,7 @@ describe('todoFilters utils', () => {
       id: 't1',
       title: '完成季度簡報',
       notes: '加入圖表與重點摘要',
+      status: 'doing',
       priority: 'high',
       dueDate: TODAY,
       tags: ['tag-work'],
@@ -49,6 +57,7 @@ describe('todoFilters utils', () => {
       id: 't2',
       title: '購買咖啡豆',
       notes: '淺焙耶加雪菲',
+      status: 'todo',
       priority: 'low',
       dueDate: '2026-12-24',
       tags: ['tag-life'],
@@ -59,6 +68,7 @@ describe('todoFilters utils', () => {
       id: 't3',
       title: '整理閱讀摘錄',
       notes: '設計系統筆記',
+      status: 'done',
       completed: true,
       priority: 'medium',
       dueDate: '2026-12-23',
@@ -70,6 +80,7 @@ describe('todoFilters utils', () => {
       id: 't4',
       title: '預約牙醫回診',
       notes: '',
+      status: 'todo',
       priority: 'high',
       dueDate: null,
       tags: ['tag-life'],
@@ -88,7 +99,7 @@ describe('todoFilters utils', () => {
       );
       expect(todayItems.map((t) => t.id)).toEqual(['t1']);
 
-      // t3 is in the past but completed, so only t2 should be overdue
+      // t3 is in the past but done, so only t2 should be overdue
       const overdueItems = filterAndSortTodos(
         sampleTodos,
         TAGS,
@@ -98,22 +109,30 @@ describe('todoFilters utils', () => {
       expect(overdueItems.map((t) => t.id)).toEqual(['t2']);
     });
 
-    it('filters by status, priority, and tagId', () => {
-      const activeHigh = filterAndSortTodos(
+    it('filters by status (todo / doing / done), priority, and tagId', () => {
+      const todoHigh = filterAndSortTodos(
         sampleTodos,
         TAGS,
-        { ...DEFAULT_FILTER, status: 'active', priority: 'high' },
+        { ...DEFAULT_FILTER, status: 'todo', priority: 'high' },
         TODAY,
       );
-      expect(activeHigh.map((t) => t.id)).toEqual(['t1', 't4']);
+      expect(todoHigh.map((t) => t.id)).toEqual(['t4']);
 
-      const completedOnly = filterAndSortTodos(
+      const doingOnly = filterAndSortTodos(
         sampleTodos,
         TAGS,
-        { ...DEFAULT_FILTER, status: 'completed' },
+        { ...DEFAULT_FILTER, status: 'doing' },
         TODAY,
       );
-      expect(completedOnly.map((t) => t.id)).toEqual(['t3']);
+      expect(doingOnly.map((t) => t.id)).toEqual(['t1']);
+
+      const doneOnly = filterAndSortTodos(
+        sampleTodos,
+        TAGS,
+        { ...DEFAULT_FILTER, status: 'done' },
+        TODAY,
+      );
+      expect(doneOnly.map((t) => t.id)).toEqual(['t3']);
 
       const lifeTag = filterAndSortTodos(
         sampleTodos,
@@ -182,7 +201,6 @@ describe('todoFilters utils', () => {
 
   describe('reorderTodos', () => {
     it('reorders visible subset while preserving hidden items exact order slots', () => {
-      // Orders: a=0, b=1 (hidden), c=2, d=3 (hidden), e=4
       const all: TodoItem[] = [
         makeTodo({ id: 'a', order: 0 }),
         makeTodo({ id: 'b', order: 1 }),
@@ -191,8 +209,6 @@ describe('todoFilters utils', () => {
         makeTodo({ id: 'e', order: 4 }),
       ];
 
-      // Visible: ['a', 'c', 'e'] -> move 'e' to 'a' -> ['e', 'a', 'c']
-      // Visible slots were [0, 2, 4], so e=0, a=2, c=4; hidden b=1, d=3 unchanged!
       const result = reorderTodos(all, ['a', 'c', 'e'], 'e', 'a');
 
       expect(result.map((t) => ({ id: t.id, order: t.order }))).toEqual([
@@ -217,10 +233,27 @@ describe('todoFilters utils', () => {
     });
   });
 
+  describe('moveTodoToStatus', () => {
+    it('moves a card across Kanban columns and syncs completed boolean', () => {
+      const movedToDone = moveTodoToStatus(sampleTodos, 't2', 'done');
+      const target = movedToDone.find((t) => t.id === 't2')!;
+      expect(target.status).toBe('done');
+      expect(target.completed).toBe(true);
+      expect(movedToDone.map((t) => t.order)).toEqual([0, 1, 2, 3]);
+
+      const movedBackToDoing = moveTodoToStatus(movedToDone, 't2', 'doing', 't1');
+      const movedTarget = movedBackToDoing.find((t) => t.id === 't2')!;
+      expect(movedTarget.status).toBe('doing');
+      expect(movedTarget.completed).toBe(false);
+    });
+  });
+
   describe('computeTodoStats', () => {
-    it('calculates counts and rounded completion rate accurately', () => {
+    it('calculates counts per status and rounded completion rate accurately', () => {
       expect(computeTodoStats(sampleTodos, TODAY)).toEqual({
         total: 4,
+        todoCount: 2,
+        doingCount: 1,
         active: 3,
         completed: 1,
         todayCount: 1,
@@ -232,6 +265,8 @@ describe('todoFilters utils', () => {
     it('returns zeroed stats for an empty todo list', () => {
       expect(computeTodoStats([], TODAY)).toEqual({
         total: 0,
+        todoCount: 0,
+        doingCount: 0,
         active: 0,
         completed: 0,
         todayCount: 0,

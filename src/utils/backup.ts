@@ -5,6 +5,7 @@ import type {
   TagDefinition,
   ThemeMode,
   TodoItem,
+  TodoStatus,
 } from '../types/todo';
 import { getTodayDateString, isValidDateString } from './date';
 
@@ -20,6 +21,7 @@ export interface MergeBackupResult {
 }
 
 const VALID_PRIORITIES = new Set<Priority>(['high', 'medium', 'low']);
+const VALID_STATUSES = new Set<TodoStatus>(['todo', 'doing', 'done']);
 const VALID_TAG_COLORS = new Set<TagColorKey>([
   'terracotta',
   'amber',
@@ -46,6 +48,7 @@ export function createBackupPayload(
     tags: tags.map((tag) => ({ ...tag })),
     todos: todos.map((todo) => ({
       ...todo,
+      completed: todo.status === 'done',
       tags: [...todo.tags],
     })),
   };
@@ -206,6 +209,23 @@ export function parseAndValidateBackup(rawText: string): ParseBackupResult {
         error: `第 ${i + 1} 筆待辦事項的完成狀態（completed）必須為布林值。`,
       };
     }
+
+    let status: TodoStatus;
+    if (rawTodo.status !== undefined) {
+      if (
+        typeof rawTodo.status !== 'string' ||
+        !VALID_STATUSES.has(rawTodo.status as TodoStatus)
+      ) {
+        return {
+          ok: false,
+          error: `第 ${i + 1} 筆待辦事項的狀態（status）無效，必須為 todo、doing 或 done。`,
+        };
+      }
+      status = rawTodo.status as TodoStatus;
+    } else {
+      status = rawTodo.completed ? 'done' : 'todo';
+    }
+
     if (
       typeof rawTodo.priority !== 'string' ||
       !VALID_PRIORITIES.has(rawTodo.priority as Priority)
@@ -256,7 +276,8 @@ export function parseAndValidateBackup(rawText: string): ParseBackupResult {
       id: rawTodo.id,
       title: rawTodo.title.trim(),
       notes: rawTodo.notes,
-      completed: rawTodo.completed,
+      status,
+      completed: status === 'done',
       priority: rawTodo.priority as Priority,
       dueDate: rawTodo.dueDate,
       tags: Array.from(new Set(rawTodo.tags)),
@@ -350,6 +371,7 @@ export function mergeBackupData(
 
     mergedTodos.push({
       ...incTodo,
+      completed: incTodo.status === 'done',
       tags: remappedTags,
     });
     existingTodoIds.add(incTodo.id);

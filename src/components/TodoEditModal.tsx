@@ -1,6 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Pencil, X } from 'lucide-react';
-import type { Priority, TagDefinition, TodoDraft, TodoItem } from '../types/todo';
+import type {
+  Priority,
+  TagDefinition,
+  TodoDraft,
+  TodoItem,
+  TodoStatus,
+} from '../types/todo';
 import { getRelativeDateString, getTodayDateString } from '../utils/date';
 
 interface TodoEditModalProps {
@@ -16,9 +22,16 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'low', label: '低' },
 ];
 
+const STATUSES: { value: TodoStatus; label: string }[] = [
+  { value: 'todo', label: 'To Do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+];
+
 export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProps) {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
+  const [status, setStatus] = useState<TodoStatus>('todo');
   const [priority, setPriority] = useState<Priority>('medium');
   const [dueDate, setDueDate] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -27,6 +40,7 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
     if (!todo) return;
     setTitle(todo.title);
     setNotes(todo.notes);
+    setStatus(todo.status);
     setPriority(todo.priority);
     setDueDate(todo.dueDate ?? '');
     setSelectedTags(todo.tags);
@@ -61,6 +75,7 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
     onSave(todo.id, {
       title: trimmed,
       notes: notes.trim(),
+      status,
       priority,
       dueDate: dueDate || null,
       tags: selectedTags,
@@ -125,6 +140,25 @@ export function TodoEditModal({ todo, tags, onSave, onClose }: TodoEditModalProp
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="寫下相關細節、連結或步驟..."
               />
+            </div>
+
+            <div className="form-field">
+              <span className="form-label">狀態</span>
+              <div className="pill-group" role="group" aria-label="編輯狀態">
+                {STATUSES.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    className={`pill-btn is-status-${s.value} ${
+                      status === s.value ? 'is-active' : ''
+                    }`}
+                    aria-pressed={status === s.value}
+                    onClick={() => setStatus(s.value)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="form-field">

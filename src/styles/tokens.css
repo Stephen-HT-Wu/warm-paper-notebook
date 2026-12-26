@@ -2,70 +2,86 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Surfaces */
-  --bg-desk: #EFE9DC;
-  --bg-paper: #FBF8F1;
-  --bg-paper-elevated: #FFFDF9;
-  --bg-paper-hover: #F5EFE3;
-  --bg-sidebar: #F4EEE2;
-  --bg-input: #FFFDF9;
+  /* Surfaces — Daol Korean Pastel Cream Atelier */
+  --bg-desk: #F4EFE8;
+  --bg-paper: #FDFBF7;
+  --bg-paper-elevated: #FFFFFF;
+  --bg-paper-hover: #FAF6F0;
+  --bg-sidebar: #F6F1EA;
+  --bg-input: #FFFFFF;
 
-  /* Notebook paper textures & lines */
-  --paper-dot: #DFD6C7;
-  --paper-rule: rgba(145, 130, 112, 0.18);
-  --paper-margin-red: rgba(205, 92, 76, 0.32);
+  /* Watercolor paper textures & subtle pastel lines */
+  --paper-dot: rgba(164, 146, 138, 0.26);
+  --paper-rule: rgba(154, 138, 130, 0.2);
+  --paper-margin-red: rgba(212, 136, 151, 0.34);
 
-  /* Borders */
-  --border-subtle: rgba(111, 99, 88, 0.16);
-  --border-strong: rgba(111, 99, 88, 0.3);
+  /* Borders (soft cocoa-taupe, never harsh gray) */
+  --border-subtle: rgba(120, 105, 98, 0.14);
+  --border-strong: rgba(120, 105, 98, 0.28);
 
-  /* Ink & typography colors */
-  --text-primary: #2F2721;
-  --text-secondary: #51463D;
-  --text-muted: #6F6358;
-  --text-inverse: #FBF8F1;
+  /* Ink & typography colors (warm cocoa-plum instead of pure black) */
+  --text-primary: #3D3535;
+  --text-secondary: #685E5D;
+  --text-muted: #938784;
+  --text-inverse: #FFFDFB;
 
-  /* Stationery accent palette */
-  --accent-terracotta: #C85A32;
-  --accent-terracotta-soft: rgba(200, 90, 50, 0.13);
-  --accent-amber: #C98A1C;
-  --accent-amber-soft: rgba(201, 138, 28, 0.15);
-  --accent-forest: #3F6E58;
-  --accent-forest-soft: rgba(63, 110, 88, 0.13);
-  --accent-ink-blue: #3B5B84;
-  --accent-ink-blue-soft: rgba(59, 91, 132, 0.13);
-  --accent-lavender: #7A5C8E;
-  --accent-lavender-soft: rgba(122, 92, 142, 0.13);
-  --accent-blush: #B86B77;
-  --accent-blush-soft: rgba(184, 107, 119, 0.14);
+  /* Daol Pastel Illustrator Palette (6 Signature Tones) */
+  --accent-terracotta: #D9846B;
+  --accent-terracotta-soft: rgba(217, 132, 107, 0.15);
+  --accent-amber: #CFA04B;
+  --accent-amber-soft: rgba(207, 160, 75, 0.16);
+  --accent-forest: #679780;
+  --accent-forest-soft: rgba(103, 151, 128, 0.15);
+  --accent-ink-blue: #6B8EAD;
+  --accent-ink-blue-soft: rgba(107, 142, 173, 0.15);
+  --accent-lavender: #9883B5;
+  --accent-lavender-soft: rgba(152, 131, 181, 0.16);
+  --accent-blush: #D48897;
+  --accent-blush-soft: rgba(212, 136, 151, 0.16);
+
+  /* Three-Column Kanban Status Palette (To Do / Doing / Done) */
+  --status-todo: #6B8EAD;
+  --status-todo-soft: rgba(107, 142, 173, 0.14);
+  --status-todo-surface: #F3F7FB;
+  --status-todo-border: rgba(107, 142, 173, 0.25);
+
+  --status-doing: #D9846B;
+  --status-doing-soft: rgba(217, 132, 107, 0.16);
+  --status-doing-surface: #FDF4F0;
+  --status-doing-border: rgba(217, 132, 107, 0.28);
+
+  --status-done: #679780;
+  --status-done-soft: rgba(103, 151, 128, 0.15);
+  --status-done-surface: #F1F7F4;
+  --status-done-border: rgba(103, 151, 128, 0.25);
 
   /* Semantic status */
-  --danger: #C2463A;
-  --danger-soft: rgba(194, 70, 58, 0.13);
-  --success: #3F6E58;
-  --success-soft: rgba(63, 110, 88, 0.13);
-  --warning: #C98A1C;
-  --warning-soft: rgba(201, 138, 28, 0.15);
+  --danger: #D16B6B;
+  --danger-soft: rgba(209, 107, 107, 0.14);
+  --success: #679780;
+  --success-soft: rgba(103, 151, 128, 0.15);
+  --warning: #CFA04B;
+  --warning-soft: rgba(207, 160, 75, 0.16);
 
-  /* Warm elevation shadows */
+  /* Airy pastel elevation shadows */
   --shadow-notebook:
-    0 1px 2px rgba(47, 39, 33, 0.06),
-    0 12px 32px rgba(72, 56, 40, 0.1),
-    0 24px 60px rgba(72, 56, 40, 0.08);
+    0 1px 2px rgba(61, 53, 53, 0.04),
+    0 14px 36px rgba(104, 86, 78, 0.08),
+    0 28px 64px rgba(104, 86, 78, 0.06);
   --shadow-card:
-    0 1px 2px rgba(47, 39, 33, 0.05),
-    0 4px 12px rgba(72, 56, 40, 0.06);
+    0 1px 2px rgba(61, 53, 53, 0.04),
+    0 4px 12px rgba(104, 86, 78, 0.05);
   --shadow-lifted:
-    0 8px 20px rgba(72, 56, 40, 0.14),
-    0 2px 6px rgba(47, 39, 33, 0.08);
+    0 10px 24px rgba(104, 86, 78, 0.14),
+    0 3px 8px rgba(61, 53, 53, 0.08);
   --shadow-modal:
-    0 20px 50px rgba(47, 39, 33, 0.2),
-    0 6px 16px rgba(47, 39, 33, 0.1);
+    0 22px 54px rgba(61, 53, 53, 0.16),
+    0 6px 18px rgba(61, 53, 53, 0.08);
 
   /* Shape & rhythm */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
 
   /* Typography */
   --font-sans: 'Noto Sans TC', 'PingFang TC', 'Hiragino Sans CNS', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -76,62 +92,78 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Surfaces (Night Desk — warm walnut) */
-  --bg-desk: #191614;
-  --bg-paper: #24201C;
-  --bg-paper-elevated: #2C2722;
-  --bg-paper-hover: #332D27;
-  --bg-sidebar: #1F1B18;
-  --bg-input: #2A2520;
+  /* Surfaces — Starry Pastel Night Atelier */
+  --bg-desk: #181822;
+  --bg-paper: #21212C;
+  --bg-paper-elevated: #292937;
+  --bg-paper-hover: #323243;
+  --bg-sidebar: #1C1C27;
+  --bg-input: #262634;
 
-  /* Notebook paper textures & lines */
-  --paper-dot: rgba(237, 229, 216, 0.11);
-  --paper-rule: rgba(237, 229, 216, 0.08);
-  --paper-margin-red: rgba(224, 114, 96, 0.28);
+  /* Night pastel textures */
+  --paper-dot: rgba(236, 226, 218, 0.1);
+  --paper-rule: rgba(236, 226, 218, 0.09);
+  --paper-margin-red: rgba(232, 152, 166, 0.25);
 
   /* Borders */
-  --border-subtle: rgba(237, 229, 216, 0.1);
-  --border-strong: rgba(237, 229, 216, 0.22);
+  --border-subtle: rgba(236, 226, 218, 0.1);
+  --border-strong: rgba(236, 226, 218, 0.22);
 
-  /* Ink & typography colors */
-  --text-primary: #EDE5D8;
-  --text-secondary: #CFC4B4;
-  --text-muted: #A69A8A;
-  --text-inverse: #1F1B18;
+  /* Milky warm cream typography */
+  --text-primary: #F2ECE4;
+  --text-secondary: #CAC1B9;
+  --text-muted: #988F8B;
+  --text-inverse: #1C1C27;
 
-  /* Warm stationery accents for dark paper */
-  --accent-terracotta: #E07A55;
-  --accent-terracotta-soft: rgba(224, 122, 85, 0.18);
-  --accent-amber: #E2A83B;
-  --accent-amber-soft: rgba(226, 168, 59, 0.18);
-  --accent-forest: #6BA388;
-  --accent-forest-soft: rgba(107, 163, 136, 0.18);
-  --accent-ink-blue: #6F95C4;
-  --accent-ink-blue-soft: rgba(111, 149, 196, 0.18);
-  --accent-lavender: #A989BF;
-  --accent-lavender-soft: rgba(169, 137, 191, 0.18);
-  --accent-blush: #D68A96;
-  --accent-blush-soft: rgba(214, 138, 150, 0.18);
+  /* Luminous Daol Pastels for dark canvas */
+  --accent-terracotta: #ECA089;
+  --accent-terracotta-soft: rgba(236, 160, 137, 0.18);
+  --accent-amber: #E5BA69;
+  --accent-amber-soft: rgba(229, 186, 105, 0.18);
+  --accent-forest: #88BBA1;
+  --accent-forest-soft: rgba(136, 187, 161, 0.18);
+  --accent-ink-blue: #92B6D8;
+  --accent-ink-blue-soft: rgba(146, 182, 216, 0.18);
+  --accent-lavender: #BAA7D4;
+  --accent-lavender-soft: rgba(186, 167, 212, 0.18);
+  --accent-blush: #E4A3B0;
+  --accent-blush-soft: rgba(228, 163, 176, 0.18);
+
+  /* Three-Column Kanban Status Palette (Dark) */
+  --status-todo: #92B6D8;
+  --status-todo-soft: rgba(146, 182, 216, 0.18);
+  --status-todo-surface: rgba(146, 182, 216, 0.075);
+  --status-todo-border: rgba(146, 182, 216, 0.22);
+
+  --status-doing: #ECA089;
+  --status-doing-soft: rgba(236, 160, 137, 0.19);
+  --status-doing-surface: rgba(236, 160, 137, 0.08);
+  --status-doing-border: rgba(236, 160, 137, 0.25);
+
+  --status-done: #88BBA1;
+  --status-done-soft: rgba(136, 187, 161, 0.18);
+  --status-done-surface: rgba(136, 187, 161, 0.075);
+  --status-done-border: rgba(136, 187, 161, 0.23);
 
   /* Semantic status */
-  --danger: #E06C60;
-  --danger-soft: rgba(224, 108, 96, 0.18);
-  --success: #6BA388;
-  --success-soft: rgba(107, 163, 136, 0.18);
-  --warning: #E2A83B;
-  --warning-soft: rgba(226, 168, 59, 0.18);
+  --danger: #E88686;
+  --danger-soft: rgba(232, 134, 134, 0.18);
+  --success: #88BBA1;
+  --success-soft: rgba(136, 187, 161, 0.18);
+  --warning: #E5BA69;
+  --warning-soft: rgba(229, 186, 105, 0.18);
 
-  /* Warm night-desk shadows */
+  /* Soft night-studio shadows */
   --shadow-notebook:
-    0 1px 0 rgba(255, 245, 230, 0.04) inset,
-    0 14px 36px rgba(0, 0, 0, 0.45),
-    0 28px 64px rgba(0, 0, 0, 0.35);
+    0 1px 0 rgba(255, 248, 240, 0.04) inset,
+    0 16px 40px rgba(0, 0, 0, 0.45),
+    0 30px 66px rgba(0, 0, 0, 0.35);
   --shadow-card:
-    0 1px 0 rgba(255, 245, 230, 0.03) inset,
+    0 1px 0 rgba(255, 248, 240, 0.04) inset,
     0 4px 14px rgba(0, 0, 0, 0.28);
   --shadow-lifted:
-    0 10px 26px rgba(0, 0, 0, 0.48),
-    0 2px 8px rgba(0, 0, 0, 0.32);
+    0 12px 28px rgba(0, 0, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.34);
   --shadow-modal:
     0 24px 60px rgba(0, 0, 0, 0.6),
     0 8px 20px rgba(0, 0, 0, 0.4);

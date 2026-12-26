@@ -1,6 +1,8 @@
-import { BookOpen, Download, Moon, Sun } from 'lucide-react';
+import { Download, Moon, Sparkles, Sun } from 'lucide-react';
 import type { ThemeMode } from '../types/todo';
 import { formatNotebookHeaderDate } from '../utils/date';
+import atelierHeaderArt from '../assets/korean-atelier-header.jpg';
+import { BotanicalSparkleAccent } from './PastelIllustrations';
 
 interface NotebookHeaderProps {
   theme: ThemeMode;
@@ -25,17 +27,28 @@ export function NotebookHeader({
   return (
     <header className="notebook-header">
       <div className="header-brand">
-        <div className="header-emblem" aria-hidden="true">
-          <BookOpen size={22} />
+        <div className="header-atelier-art" aria-hidden="true">
+          <img
+            src={atelierHeaderArt}
+            alt=""
+            className="header-atelier-img"
+          />
         </div>
         <div className="header-titles">
-          <span className="header-date-hand">{englishDate}</span>
+          <div className="header-date-top">
+            <span className="header-date-hand">{englishDate}</span>
+            <BotanicalSparkleAccent className="header-botanical-accent" />
+          </div>
           <div className="header-date-row">
             <h1 className="header-app-title">暖紙手帳</h1>
-            <span className="header-date-zh">
-              {zhDate} · {weekday}
+            <span className="header-studio-pill">
+              <Sparkles size={11} aria-hidden="true" />
+              <span>柔和粉彩畫室</span>
             </span>
           </div>
+          <span className="header-date-zh">
+            {zhDate} · {weekday}
+          </span>
         </div>
       </div>
 
@@ -73,18 +86,22 @@ export function NotebookHeader({
             type="button"
             className="btn"
             onClick={onToggleTheme}
-            aria-label={isDark ? '切換至日光紙本主題' : '切換至深夜書桌主題'}
-            title={isDark ? '目前：深夜書桌（點擊切換日光紙本）' : '目前：日光紙本（點擊切換深夜書桌）'}
+            aria-label={isDark ? '切換至奶油畫室主題' : '切換至星夜畫室主題'}
+            title={
+              isDark
+                ? '目前：星夜畫室（點擊切換奶油畫室）'
+                : '目前：奶油畫室（點擊切換星夜畫室）'
+            }
           >
             {isDark ? (
               <>
                 <Sun size={15} aria-hidden="true" />
-                <span>日光紙本</span>
+                <span>奶油畫室</span>
               </>
             ) : (
               <>
                 <Moon size={15} aria-hidden="true" />
-                <span>深夜書桌</span>
+                <span>星夜畫室</span>
               </>
             )}
           </button>

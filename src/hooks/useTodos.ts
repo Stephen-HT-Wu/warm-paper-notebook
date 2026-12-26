@@ -5,11 +5,12 @@ import type {
   TagDefinition,
   TodoDraft,
   TodoItem,
+  TodoStatus,
   UndoSnapshot,
 } from '../types/todo';
 import { mergeBackupData } from '../utils/backup';
 import { loadInitialNotebookData, saveTags, saveTodos } from '../utils/storage';
-import { reorderTodos } from '../utils/todoFilters';
+import { moveTodoToStatus, reorderTodos } from '../utils/todoFilters';
 
 export interface ImportBackupSummary {
   addedTodos: number;
@@ -131,12 +132,14 @@ export function useTodos() {
     const cleanedTags = Array.from(
       new Set((draft.tags ?? []).filter((tagId) => validTagIds.has(tagId))),
     );
+    const initialStatus: TodoStatus = draft.status ?? 'todo';
 
     const newTodo: TodoItem = {
       id: generateId('todo'),
       title: trimmedTitle,
       notes: (draft.notes ?? '').trim(),
-      completed: false,
+      status: initialStatus,
+      completed: initialStatus === 'done',
       priority: draft.priority ?? 'medium',
       dueDate: draft.dueDate ?? null,
       tags: cleanedTags,
@@ -177,11 +180,20 @@ export function useTodos() {
           ? Array.from(new Set(updates.tags.filter((tagId) => validTagIds.has(tagId))))
           : todo.tags;
 
+      let nextStatus = todo.status;
+      if (updates.status !== undefined) {
+        nextStatus = updates.status;
+      } else if (updates.completed !== undefined) {
+        nextStatus = updates.completed ? 'done' : 'todo';
+      }
+
       return {
         ...todo,
         ...updates,
         title: nextTitle,
         notes: updates.notes !== undefined ? updates.notes : todo.notes,
+        status: nextStatus,
+        completed: nextStatus === 'done',
         tags: nextTags,
         updatedAt: now,
       };
@@ -191,13 +203,29 @@ export function useTodos() {
     setTodos(nextTodos);
   }, []);
 
-  const toggleTodo = useCallback((id: string) => {
+  const setTodoStatus = useCallback((id: string, status: TodoStatus) => {
     const now = new Date().toISOString();
     const nextTodos = todosRef.current.map((todo) =>
-      todo.id === id
-        ? { ...todo, completed: !todo.completed, updatedAt: now }
+      todo.id === id && todo.status !== status
+        ? { ...todo, status, completed: status === 'done', updatedAt: now }
         : todo,
     );
+    todosRef.current = nextTodos;
+    setTodos(nextTodos);
+  }, []);
+
+  const toggleTodo = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    const nextTodos = todosRef.current.map((todo) => {
+      if (todo.id !== id) return todo;
+      const nextStatus: TodoStatus = todo.status === 'done' ? 'todo' : 'done';
+      return {
+        ...todo,
+        status: nextStatus,
+        completed: nextStatus === 'done',
+        updatedAt: now,
+      };
+    });
     todosRef.current = nextTodos;
     setTodos(nextTodos);
   }, []);
@@ -235,9 +263,18 @@ export function useTodos() {
     [],
   );
 
+  const moveTodoStatusAndOrder = useCallback(
+    (activeId: string, targetStatus: TodoStatus, overId?: string) => {
+      const nextTodos = moveTodoToStatus(todosRef.current, activeId, targetStatus, overId);
+      todosRef.current = nextTodos;
+      setTodos(nextTodos);
+    },
+    [],
+  );
+
   const clearCompleted = useCallback((): number => {
     const currentTodos = todosRef.current;
-    const completedCount = currentTodos.filter((todo) => todo.completed).length;
+    const completedCount = currentTodos.filter((todo) => todo.status === 'done').length;
     if (completedCount === 0) {
       return 0;
     }
@@ -249,7 +286,7 @@ export function useTodos() {
     );
 
     const nextTodos = currentTodos
-      .filter((todo) => !todo.completed)
+      .filter((todo) => todo.status !== 'done')
       .map((todo, index) => ({ ...todo, order: index }));
 
     todosRef.current = nextTodos;
@@ -257,7 +294,7 @@ export function useTodos() {
     return completedCount;
   }, [pushUndoSnapshot]);
 
-  const batchSetCompleted = useCallback((ids: string[], completed: boolean) => {
+  const batchSetStatus = useCallback((ids: string[], status: TodoStatus) => {
     if (ids.length === 0) {
       return;
     }
@@ -265,14 +302,21 @@ export function useTodos() {
     const now = new Date().toISOString();
 
     const nextTodos = todosRef.current.map((todo) =>
-      idSet.has(todo.id) && todo.completed !== completed
-        ? { ...todo, completed, updatedAt: now }
+      idSet.has(todo.id) && todo.status !== status
+        ? { ...todo, status, completed: status === 'done', updatedAt: now }
         : todo,
     );
 
     todosRef.current = nextTodos;
     setTodos(nextTodos);
   }, []);
+
+  const batchSetCompleted = useCallback(
+    (ids: string[], completed: boolean) => {
+      batchSetStatus(ids, completed ? 'done' : 'todo');
+    },
+    [batchSetStatus],
+  );
 
   const batchDelete = useCallback(
     (ids: string[]) => {
@@ -370,6 +414,7 @@ export function useTodos() {
           })
           .map((todo, index) => ({
             ...todo,
+            completed: todo.status === 'done',
             tags: todo.tags.filter((tagId) => validTagIds.has(tagId)),
             order: index,
           }));
@@ -411,10 +456,13 @@ export function useTodos() {
     undoSnapshot,
     addTodo,
     updateTodo,
+    setTodoStatus,
     toggleTodo,
     deleteTodo,
     reorderVisibleTodos,
+    moveTodoStatusAndOrder,
     clearCompleted,
+    batchSetStatus,
     batchSetCompleted,
     batchDelete,
     addTag,

@@ -23,20 +23,20 @@ description: >-
    - 若使用者未指定來源，檢查專案內是否有既有待辦資料檔或範例資料（例如 `src/utils/storage.ts`）；若資料存放於瀏覽器 `localStorage` 且無法直接存取，請提示使用者貼上清單或透過「備份與還原」匯出 JSON 檔後再彙整。
 2. **確認資料格式對齊**
    - 遵循 [.agents/rules/todo-data.md](../../rules/todo-data.md) 的欄位與選項定義：
-     - 欄位：標題、優先度、分類（`工作`／`生活`）、狀態（`Todo`／`Process`／`Done`）、負責人
+     - 欄位：標題、優先度、分類（`工作`／`生活`）、狀態（`Todo`／`Doing`／`Done`）、負責人
      - 優先度：`High`、`Medium`、`Low`
-   - 若來源資料僅含布林值 `completed`（例如前端 `TodoItem` 結構），將 `completed: true` 對應為 `Done`、`completed: false` 對應為 `Todo`（`Process` 計為 `0`），並在報告附註說明，不修改原始資料格式。
+   - 若來源資料僅含布林值 `completed`（例如舊版前端 `TodoItem` 結構），將 `completed: true` 對應為 `Done`、`completed: false` 對應為 `Todo`（`Doing` 計為 `0`），並在報告附註說明，不修改原始資料格式。
 3. **計算進度統計與完成率**
-   - 統計總筆數、各狀態筆數（`Process`、`Todo`、`Done`）以及未完成筆數（`Process + Todo`）。
+   - 統計總筆數、各狀態筆數（`Doing`、`Todo`、`Done`）以及未完成筆數（`Doing + Todo`）。
    - 計算完成率：
      - 總筆數大於 `0` 時：`完成率 = (Done 筆數 / 總筆數) × 100%`，四捨五入至小數點後第 1 位（例如 `33.3%`）。
      - 總筆數為 `0` 時：完成率顯示 `0%`，並說明目前無待辦事項。
 4. **分組與排序**
    - 依狀態分組，顯示順序固定為：
-     1. `Process`（進行中）
+     1. `Doing`（進行中）
      2. `Todo`（待處理）
      3. `Done`（已完成）
-   - 若使用者特別只問「還有哪些事沒做完」，仍先呈現整體完成率總覽，重點列出 `Process` 與 `Todo` 分組，`Done` 分組可精簡彙整或置於最末。
+   - 若使用者特別只問「還有哪些事沒做完」，仍先呈現整體完成率總覽，重點列出 `Doing` 與 `Todo` 分組，`Done` 分組可精簡彙整或置於最末。
    - 每個狀態分組內，依優先度由高到低排序：`High` → `Medium` → `Low`；同優先度維持原資料順序。
 5. **依標準格式輸出摘要**
    - 依照下方「輸出格式」產出結構化報告，優先讓未完成的高優先度待辦一目了然。
@@ -50,12 +50,12 @@ description: >-
 | :--- | :--- |
 | 總計待辦 | `<total>` 筆 |
 | 已完成（Done） | `<done>` 筆 |
-| 進行中（Process） | `<process>` 筆 |
+| 進行中（Doing） | `<doing>` 筆 |
 | 待處理（Todo） | `<todo>` 筆 |
-| 尚未完成合計 | `<process + todo>` 筆 |
+| 尚未完成合計 | `<doing + todo>` 筆 |
 | 完成率 | `<rate>%` |
 
-### 進行中（Process）
+### 進行中（Doing）
 
 | 優先度 | 標題 | 分類 | 負責人 |
 | :--- | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ description: >-
 
 ## 輸出前檢查
 
-1. 確認 `Process + Todo + Done` 的加總等於總計待辦筆數。
+1. 確認 `Doing + Todo + Done` 的加總等於總計待辦筆數。
 2. 確認每個分組內的列皆嚴格依照 `High` → `Medium` → `Low` 排序。
 3. 確認完成率公式與百分比數值正確（含 `0` 筆時的邊界處理）。
 4. 確認未引入 [todo-data.md](../../rules/todo-data.md) 約定以外的狀態或優先度名稱。

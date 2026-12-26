@@ -1,6 +1,10 @@
 export type Priority = 'high' | 'medium' | 'low';
 
-export type StatusFilter = 'all' | 'active' | 'completed';
+export type TodoStatus = 'todo' | 'doing' | 'done';
+
+export type StatusFilter = 'all' | TodoStatus;
+
+export type ViewMode = 'board' | 'list';
 
 export type QuickView = 'all' | 'today' | 'overdue';
 
@@ -26,6 +30,7 @@ export interface TodoItem {
   id: string;
   title: string;
   notes: string;
+  status: TodoStatus;
   completed: boolean;
   priority: Priority;
   dueDate: string | null;
@@ -38,6 +43,7 @@ export interface TodoItem {
 export interface TodoDraft {
   title: string;
   notes?: string;
+  status?: TodoStatus;
   priority?: Priority;
   dueDate?: string | null;
   tags?: string[];

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { QuickView, TagColorKey, TagDefinition } from '../types/todo';
+import emptyCatIllustration from '../assets/korean-empty-cat.jpg';
 
 interface SidebarProps {
   quickView: QuickView;
@@ -17,6 +18,8 @@ interface SidebarProps {
   tags: TagDefinition[];
   stats: {
     total: number;
+    todoCount: number;
+    doingCount: number;
     active: number;
     completed: number;
     todayCount: number;
@@ -31,12 +34,12 @@ interface SidebarProps {
 }
 
 const COLOR_OPTIONS: { key: TagColorKey; label: string }[] = [
-  { key: 'terracotta', label: '赤陶紅' },
-  { key: 'amber', label: '琥珀黃' },
-  { key: 'forest', label: '森林綠' },
-  { key: 'inkBlue', label: '鋼筆藍' },
-  { key: 'lavender', label: '薰衣草紫' },
-  { key: 'blush', label: '乾燥玫瑰' },
+  { key: 'terracotta', label: '暖杏珊瑚' },
+  { key: 'amber', label: '奶油蜂蜜' },
+  { key: 'forest', label: '鼠尾草綠' },
+  { key: 'inkBlue', label: '霧感天藍' },
+  { key: 'lavender', label: '柔霧薰衣草' },
+  { key: 'blush', label: '蜜桃玫瑰' },
 ];
 
 export function Sidebar({
@@ -249,24 +252,34 @@ export function Sidebar({
       </section>
 
       <section className="summary-note-card" aria-label="記事摘要">
+        <div className="summary-cat-vignette" aria-hidden="true">
+          <img
+            src={emptyCatIllustration}
+            alt=""
+            className="summary-cat-img"
+          />
+        </div>
         <h3 className="summary-note-title">
           <StickyNote size={15} aria-hidden="true" />
-          <span>手帳統計</span>
+          <span>手帳進度統計</span>
         </h3>
         <div className="summary-stats-grid">
           <div className="summary-stat-box">
-            <span className="summary-stat-value">{stats.total}</span>
-            <span className="summary-stat-label">總計</span>
+            <span className="summary-stat-value is-todo">{stats.todoCount}</span>
+            <span className="summary-stat-label">To Do</span>
           </div>
           <div className="summary-stat-box">
-            <span className="summary-stat-value is-active">{stats.active}</span>
-            <span className="summary-stat-label">未完成</span>
+            <span className="summary-stat-value is-doing">{stats.doingCount}</span>
+            <span className="summary-stat-label">Doing</span>
           </div>
           <div className="summary-stat-box">
             <span className="summary-stat-value is-done">{stats.completed}</span>
-            <span className="summary-stat-label">已完成</span>
+            <span className="summary-stat-label">Done</span>
           </div>
         </div>
+        <p className="summary-total-caption">
+          共 {stats.total} 筆 · 尚有 {stats.active} 筆未完成
+        </p>
       </section>
     </aside>
   );
