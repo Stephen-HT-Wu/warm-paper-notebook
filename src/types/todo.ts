@@ -1,0 +1,67 @@
+export type Priority = 'high' | 'medium' | 'low';
+
+export type StatusFilter = 'all' | 'active' | 'completed';
+
+export type QuickView = 'all' | 'today' | 'overdue';
+
+export type SortMode = 'manual' | 'dueDate' | 'priority' | 'createdAt';
+
+export type ThemeMode = 'light' | 'dark';
+
+export type TagColorKey =
+  | 'terracotta'
+  | 'amber'
+  | 'forest'
+  | 'inkBlue'
+  | 'lavender'
+  | 'blush';
+
+export interface TagDefinition {
+  id: string;
+  name: string;
+  color: TagColorKey;
+}
+
+export interface TodoItem {
+  id: string;
+  title: string;
+  notes: string;
+  completed: boolean;
+  priority: Priority;
+  dueDate: string | null;
+  tags: string[];
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TodoDraft {
+  title: string;
+  notes?: string;
+  priority?: Priority;
+  dueDate?: string | null;
+  tags?: string[];
+}
+
+export interface TodoFilterState {
+  quickView: QuickView;
+  status: StatusFilter;
+  priority: Priority | 'all';
+  tagId: string | null;
+  search: string;
+  sortMode: SortMode;
+}
+
+export interface NotebookBackupV1 {
+  version: 1;
+  exportedAt: string;
+  theme?: ThemeMode;
+  tags: TagDefinition[];
+  todos: TodoItem[];
+}
+
+export interface UndoSnapshot {
+  label: string;
+  todos: TodoItem[];
+  tags: TagDefinition[];
+}
